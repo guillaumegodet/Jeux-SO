@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vrai ou prédateur ?</title>
+<meta name="claude:search" content="Vrai ou prédateur ? est un mini-jeu de tri rapide en français sur la fiabilité des publications scientifiques. Dix documents défilent (articles, revues, courriels, prépublications) et le joueur a quinze secondes pour dire s'il s'y fie ou s'il se méfie, d'après des indices comme la relecture par les pairs, les données ou le financement. Chaque réponse est expliquée et la partie finit sur un score et cinq réflexes. Jeu sérieux sur les revues prédatrices et la science ouverte.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+/* Plan : même famille que « Le Mur » (papier froid, encre marine, orange de l'accès ouvert).
+   Ici une pile de documents sur un bureau ; le geste fort est le tampon posé sur chaque feuille. */
+:root {
+  --paper: #EDF0F3;
+  --card: #FFFFFF;
+  --ink: #16203A;
+  --muted: #5A657D;
+  --line: #CBD2DC;
+  --open: #D9620A;
+  --open-text: #A04604;
+  --good: #1D7A4F;
+  --bad: #B3382C;
+  --display: "Bricolage Grotesque", "Trebuchet MS", "Segoe UI", sans-serif;
+  --body: "Source Serif 4", Georgia, "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #111728; --card: #1A2236; --ink: #E8ECF4; --muted: #9CA7BF; --line: #303B57;
+    --open: #F28A2E; --open-text: #F5A458; --good: #5CC492; --bad: #F08A7E;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #111728; --card: #1A2236; --ink: #E8ECF4; --muted: #9CA7BF; --line: #303B57;
+  --open: #F28A2E; --open-text: #F5A458; --good: #5CC492; --bad: #F08A7E;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 18px; line-height: 1.5; }
+.wrap { max-width: 680px; margin: 0 auto; padding: 20px 16px 56px; display: flex; flex-direction: column; gap: 18px; }
+h1, h2, h3, button, .ui { font-family: var(--display); }
+h1, h2, h3 { margin: 0; line-height: 1.05; text-wrap: balance; }
+p { margin: 0; }
+a { color: var(--open-text); }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.brand { font-family: var(--display); font-weight: 800; font-size: 20px; letter-spacing: -0.02em; }
+.hud { font-family: var(--display); font-size: 15px; display: flex; gap: 18px; color: var(--muted); }
+.hud b { color: var(--ink); font-variant-numeric: tabular-nums; }
+main { display: flex; flex-direction: column; gap: 16px; }
+h1 { font-size: clamp(48px, 13vw, 96px); font-weight: 800; letter-spacing: -0.045em; line-height: .9; }
+h1 em { font-style: normal; color: var(--open-text); }
+h2 { font-size: clamp(30px, 7vw, 44px); font-weight: 800; letter-spacing: -0.03em; }
+h3 { font-size: 18px; font-weight: 600; }
+.fine { font-size: 15px; color: var(--muted); }
+
+/* Minuteur */
+.timer { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.timer span { display: block; height: 100%; background: var(--open); transition: width 1s linear; }
+.timer.stop span { transition: none; }
+
+/* Document */
+.doc {
+  position: relative; background: var(--card); border: 1.5px solid var(--ink); border-radius: 4px;
+  padding: 22px 22px 24px; display: flex; flex-direction: column; gap: 12px;
+  box-shadow: 5px 5px 0 var(--line);
+}
+.doc .kind { font-family: var(--display); font-size: 13px; letter-spacing: .09em; text-transform: uppercase; color: var(--open-text); font-weight: 600; }
+.doc .ttl { font-family: var(--display); font-size: clamp(21px, 4.4vw, 26px); font-weight: 600; line-height: 1.2; }
+.doc .from { font-size: 16px; color: var(--muted); }
+.clues { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 17px; border-top: 1px solid var(--line); padding-top: 12px; }
+.clues li { display: grid; grid-template-columns: 26px 1fr; gap: 6px; align-items: start; }
+.clues .ic { font-family: var(--display); font-weight: 800; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font-size: 13px; margin-top: 2px; color: var(--muted); }
+.clues li.good .ic { border-color: var(--good); color: var(--good); }
+.clues li.bad .ic { border-color: var(--bad); color: var(--bad); }
+.clues small { display: block; color: var(--muted); font-size: 15px; }
+.stamp {
+  position: absolute; top: 14px; right: 14px; font-family: var(--display); font-weight: 800; font-size: 18px; letter-spacing: .08em;
+  text-transform: uppercase; padding: 4px 12px; border: 3px solid currentColor; border-radius: 4px; transform: rotate(7deg);
+  animation: stamp .25s ease-out;
+}
+.stamp.good { color: var(--good); } .stamp.bad { color: var(--bad); }
+@keyframes stamp { from { transform: rotate(7deg) scale(1.8); opacity: 0; } to { transform: rotate(7deg) scale(1); opacity: 1; } }
+@media (max-width: 480px) { .stamp { position: static; align-self: flex-start; transform: rotate(-2deg); animation: none; } }
+
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+button { font-size: 17px; cursor: pointer; color: inherit; font-weight: 600; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--open); outline-offset: 2px; }
+.btn { background: var(--ink); color: var(--paper); border: 0; border-radius: 5px; padding: 14px 18px; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
+.btn.start { align-self: flex-start; }
+.choices small { display: block; font-weight: 400; font-size: 13px; opacity: .75; }
+.verdict { border-left: 4px solid var(--ink); padding: 2px 0 2px 14px; display: flex; flex-direction: column; gap: 6px; outline: none; }
+.verdict.win { border-color: var(--good); } .verdict.lose { border-color: var(--bad); }
+.verdict strong { font-family: var(--display); font-size: 20px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--display); font-size: 14px; color: var(--muted); }
+.reflexes { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.misses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 16px; }
+.misses li { border-left: 3px solid var(--bad); padding-left: 12px; }
+.links { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; }
+.dots { display: flex; gap: 5px; }
+.dots i { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid var(--line); }
+.dots i.w { background: var(--good); border-color: var(--good); } .dots i.l { background: var(--bad); border-color: var(--bad); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">Vrai ou prédateur ?</div>
+    <div class="hud" id="hud"></div>
+  </header>
+  <main id="main"></main>
+</div>
+
+<script>
+const TIME = 15, ROUND = 10;
+/* s : 1 = bon signe, -1 = signal d'alerte, 0 = ne prouve rien (n = pourquoi) */
+const DOCS = [
+  { ok: false, kind: `Courriel`, ttl: `Cher Professeur éminent, publiez chez nous dès cette semaine`, from: `Global Journal of Advanced Sciences and Arts`,
+    why: `Une revue sérieuse ne promet jamais d’accepter un article avant de l’avoir lu. C’est le portrait d’une revue prédatrice : elle vend une publication, sans aucun contrôle.`,
+    clues: [[-1, `Publication garantie sous 48 h`], [-1, `290 $ à régler avant l’envoi du texte`], [-1, `Couvre la médecine, le droit et l’astrophysique`], [-1, `Expéditeur sur une messagerie gratuite`]] },
+  { ok: false, kind: `Article`, ttl: `Le jus de céleri guérit le diabète`, from: `Revue mondiale de médecine naturelle`,
+    why: `Trois jours ne suffisent pas à faire relire un article par des spécialistes, et neuf personnes sans comparaison ne prouvent rien.`,
+    clues: [[0, `Lecture gratuite`, `Gratuit ne veut pas dire sérieux.`], [-1, `Accepté 3 jours après réception`], [-1, `Essai sur 9 personnes, sans groupe de comparaison`], [-1, `L’auteur vend des compléments alimentaires et ne le signale pas`]] },
+  { ok: false, kind: `Communiqué de presse`, ttl: `Une étude le prouve : le chocolat fait maigrir`, from: `Agence de communication, pour un fabricant de confiseries`,
+    why: `Impossible de vérifier une étude qu’on ne peut pas retrouver, surtout quand celui qui la paie a intérêt au résultat.`,
+    clues: [[-1, `L’étude n’est ni nommée ni liée`], [-1, `Financée par le fabricant`], [-1, `« Prouve », « révolutionnaire », « définitivement »`], [0, `Repris par plusieurs sites d’actualité`, `Être repris partout ne rend pas une information vraie.`]] },
+  { ok: false, kind: `Site d’une revue`, ttl: `International Review of Everything`, from: `Éditeur sans adresse postale`,
+    why: `Tout est fait pour ressembler à une revue scientifique, mais rien ne se vérifie : ni le comité, ni la relecture, ni l’indicateur affiché.`,
+    clues: [[-1, `Membres du comité introuvables ailleurs sur le web`], [-1, `Affiche un « indice d’impact 9,8 » calculé par un organisme inconnu`], [-1, `Se dit « évaluée par les pairs » sans expliquer comment`], [0, `Lecture gratuite`, `Gratuit ne veut pas dire sérieux.`]] },
+  { ok: false, kind: `Message partagé 12 000 fois`, ttl: `Les chercheurs le savent, mais on vous le cache`, from: `Auteur inconnu`,
+    why: `Aucune source, aucun auteur, aucune donnée : il n’y a rien à vérifier. Le nombre de partages ne remplace pas une preuve.`,
+    clues: [[-1, `Aucune source citée`], [-1, `Graphique sans légende ni origine`], [-1, `« Partagez avant que ce soit supprimé »`], [0, `Partagé 12 000 fois`, `La popularité ne prouve rien.`]] },
+  { ok: false, kind: `Prépublication`, ttl: `Une molécule miracle contre la maladie d’Alzheimer`, from: `Déposée en ligne par une jeune entreprise`,
+    why: `Une prépublication peut être sérieuse. Celle-ci repose sur douze patients, garde ses données pour elle et sert déjà de publicité.`,
+    clues: [[0, `Pas encore relue par des spécialistes`, `Normal pour une prépublication : à lire avec prudence.`], [-1, `Un seul essai, 12 patients`], [-1, `Données non partagées`], [-1, `Présentée comme une preuve aux investisseurs`]] },
+  { ok: false, kind: `Courriel`, ttl: `Vous êtes invité à présider le Congrès mondial des sciences`, from: `World Science Summit, lieu à confirmer`,
+    why: `Un faux congrès fonctionne comme une revue prédatrice : il flatte, il encaisse l’inscription, et le programme n’existe pas.`,
+    clues: [[-1, `1 200 € d’inscription, même pour l’orateur invité`], [-1, `Toutes les disciplines dans une seule salle`], [-1, `Organisateur sans adresse ni nom de responsable`], [-1, `Réponse exigée sous 24 h`]] },
+
+  { ok: true, kind: `Article`, ttl: `Sommeil et mémoire chez l’adolescent`, from: `Revue européenne de neurosciences`,
+    why: `L’article est payant, ce qui gêne sa lecture mais ne dit rien de sa qualité. Relecture, financement et méthode sont clairs.`,
+    clues: [[0, `Lecture : 35 €`, `Payant ne veut pas dire mauvais, ni meilleur.`], [1, `Relu par trois spécialistes pendant cinq mois`], [1, `Financement public, déclaré`], [1, `Méthode décrite pas à pas`]] },
+  { ok: true, kind: `Article en accès ouvert`, ttl: `Pollution sonore et sommeil en ville`, from: `Revue ouverte de santé publique`,
+    why: `Payer des frais de publication n’est pas un signal d’alerte en soi. Ce qui compte, c’est que la relecture ait eu lieu et qu’on puisse la voir.`,
+    clues: [[0, `Les auteurs ont payé 1 800 € de frais de publication`, `Fréquent en accès ouvert. Le piège serait de payer sans relecture.`], [1, `Rapports des évaluateurs publiés avec l’article`], [1, `Revue inscrite dans un annuaire de revues en accès ouvert contrôlées`], [1, `Données déposées en ligne`]] },
+  { ok: true, kind: `Prépublication`, ttl: `Qualité de l’air mesurée dans 40 écoles`, from: `Déposée dans une archive ouverte par un laboratoire public`,
+    why: `Elle n’est pas encore relue, mais tout est sur la table : données, programme de calcul, limites. Et deux autres équipes ont retrouvé le même résultat.`,
+    clues: [[0, `Pas encore relue par des spécialistes`, `Normal pour une prépublication : à lire avec prudence.`], [1, `Données et programme de calcul en ligne`], [1, `Résultat retrouvé par deux autres équipes`], [1, `Les auteurs listent les limites de leur étude`]] },
+  { ok: true, kind: `Site d’une revue`, ttl: `Revue d’histoire rurale`, from: `Éditée par une université`,
+    why: `Un site modeste n’est pas un mauvais signe. Le comité est identifiable et la relecture est expliquée.`,
+    clues: [[0, `Site sobre, un peu daté`, `L’apparence ne dit rien du sérieux.`], [1, `Gratuite pour lire et pour publier, financée par l’université`], [1, `Comité de rédaction : 14 universitaires identifiables`], [1, `Chaque article est relu par deux spécialistes`]] },
+  { ok: true, kind: `Courriel`, ttl: `Accepteriez-vous de relire un article pour notre revue ?`, from: `Rédactrice en chef, adresse de son université`,
+    why: `C’est une vraie demande de relecture : elle vous choisit pour vos compétences, ne demande pas d’argent et laisse le temps de travailler.`,
+    clues: [[1, `Cite vos travaux sur le sujet de l’article`], [1, `Aucun paiement demandé`], [1, `Délai proposé : quatre semaines`], [1, `Expéditrice identifiable, adresse institutionnelle`]] },
+  { ok: true, kind: `Article`, ttl: `Le nouveau traitement ne fait pas mieux que le placebo`, from: `Revue de médecine générale`,
+    why: `Un résultat décevant reste un résultat. L’essai est grand, comparé, et son plan avait été annoncé avant de commencer.`,
+    clues: [[0, `Résultat négatif, peu repris dans la presse`, `Un résultat négatif est aussi utile qu’un positif.`], [1, `Plan de l’étude publié avant le début de l’essai`], [1, `400 patients, avec groupe de comparaison`], [1, `Liens d’intérêts déclarés : aucun`]] },
+  { ok: true, kind: `Article de magazine`, ttl: `Ce café du matin pourrait-il protéger le cœur ?`, from: `Magazine de science grand public`,
+    why: `Ce n’est pas un article scientifique, mais il fait bien son travail : il donne sa source, reste prudent et fait réagir des chercheurs extérieurs.`,
+    clues: [[1, `Journaliste identifiée`], [1, `Lien vers l’étude d’origine`], [1, `Deux chercheurs extérieurs à l’étude donnent leur avis`], [1, `Titre prudent : « pourrait »`]] }
+];
+const RANKS = [[9, `Œil de relectrice`], [7, `Lecteur averti`], [5, `Encore un peu crédule`], [0, `Proie facile`]];
+const ICON = { '1': '✓', '-1': '!', '0': '?' };
+
+let S, timer = null;
+const $ = id => document.getElementById(id);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function deal() {
+  const idx = DOCS.map((_, i) => i);
+  const yes = shuffle(idx.filter(i => DOCS[i].ok)).slice(0, ROUND / 2);
+  const no = shuffle(idx.filter(i => !DOCS[i].ok)).slice(0, ROUND / 2);
+  return shuffle(yes.concat(no));
+}
+function fresh() { return { screen: 'title', deck: [], i: 0, ans: [], t: TIME, score: 0, streak: 0 }; }
+
+function begin() { S = fresh(); S.deck = deal(); S.screen = 'play'; render(true); }
+function answer(v) {            // v : true = je m'y fie, false = je me méfie, null = temps écoulé
+  if (S.screen !== 'play') return;
+  const d = DOCS[S.deck[S.i]], win = v === d.ok;
+  const pts = win ? 100 + Math.max(0, S.t) * 5 : 0;
+  S.streak = win ? S.streak + 1 : 0;
+  S.score += pts;
+  S.ans.push({ v, win, pts });
+  S.screen = 'feedback'; render(true);
+}
+function next() {
+  if (S.i + 1 >= S.deck.length) { S.screen = 'end'; return render(true); }
+  S.i++; S.t = TIME; S.screen = 'play'; render(true);
+}
+
+function docHTML(d, reveal, stamp) {
+  const clues = d.clues.map(([s, t, n]) => reveal
+    ? `<li class="${s > 0 ? 'good' : s < 0 ? 'bad' : ''}"><span class="ic" aria-hidden="true">${ICON[s]}</span><span>${t}${n ? `<small>${n}</small>` : ''}</span></li>`
+    : `<li><span class="ic" aria-hidden="true">·</span><span>${t}</span></li>`).join('');
+  return `<article class="doc">${stamp || ''}<div class="kind">${d.kind}</div><div class="ttl">${d.ttl}</div><div class="from">${d.from}</div><ul class="clues">${clues}</ul></article>`;
+}
+const LEGEND = `<div class="legend"><span>✓ bon signe</span><span>! signal d’alerte</span><span>? ne prouve rien</span></div>`;
+
+function titleHTML() {
+  return `<h1>Vrai ou <em>prédateur</em> ?</h1>
+    <p>Tout ce qui ressemble à de la science n’en est pas. Certaines « revues » publient n’importe quoi contre paiement : on les appelle des revues prédatrices.</p>
+    <p>Dix documents vont défiler. Pour chacun, vous avez ${TIME} secondes pour décider si vous pouvez vous y fier. Lisez les indices, pas l’emballage.</p>
+    <button class="btn start" data-go="begin">Commencer</button>
+    <h3>Un exemple</h3>
+    ${docHTML(DOCS[0], true, `<span class="stamp bad">Je me méfie</span>`)}
+    ${LEGEND}
+    <p class="fine">Environ 3 minutes. Tous les titres, revues et études sont inventés. Au clavier : flèche gauche pour se méfier, flèche droite pour se fier.</p>`;
+}
+function playHTML() {
+  const d = DOCS[S.deck[S.i]];
+  return `<div class="timer" role="timer" aria-label="Temps restant"><span id="tbar" style="width:${S.t / TIME * 100}%"></span></div>
+    ${docHTML(d, false)}
+    <div class="choices">
+      <button class="btn ghost" data-ans="0">Je me méfie<small>flèche gauche</small></button>
+      <button class="btn" data-ans="1">Je m’y fie<small>flèche droite</small></button>
+    </div>`;
+}
+function feedbackHTML() {
+  const d = DOCS[S.deck[S.i]], a = S.ans[S.i];
+  const stamp = `<span class="stamp ${d.ok ? 'good' : 'bad'}">${d.ok ? 'Fiable' : 'Douteux'}</span>`;
+  const head = a.v === null ? `Temps écoulé.` : a.win ? `Bien vu, +${a.pts} points.` : `Raté.`;
+  return `<div class="timer stop" aria-hidden="true"><span style="width:${Math.max(0, S.t) / TIME * 100}%"></span></div>
+    ${docHTML(d, true, stamp)}
+    <div class="verdict ${a.win ? 'win' : 'lose'}" id="verdict" tabindex="-1"><strong>${head}</strong><p>${d.why}</p></div>
+    ${LEGEND}
+    <button class="btn start" data-go="next">${S.i + 1 >= S.deck.length ? 'Voir mon résultat' : 'Document suivant'}</button>`;
+}
+function endHTML() {
+  const good = S.ans.filter(a => a.win).length;
+  const rank = RANKS.find(r => good >= r[0])[1];
+  const misses = S.ans.map((a, i) => a.win ? '' : `<li><strong>${DOCS[S.deck[i]].ttl}</strong> était ${DOCS[S.deck[i]].ok ? 'fiable' : 'douteux'}. ${DOCS[S.deck[i]].why}</li>`).join('');
+  return `<p class="ui fine">Résultat</p><h2>${good} sur ${S.deck.length} : ${rank.toLowerCase()}</h2>
+    <div class="dots" role="img" aria-label="${good} bonnes réponses sur ${S.deck.length}">${S.ans.map(a => `<i class="${a.win ? 'w' : 'l'}"></i>`).join('')}</div>
+    <p>${S.score} points, vitesse comprise.</p>
+    ${misses ? `<h3>Ce qui vous a échappé</h3><ul class="misses">${misses}</ul>` : `<p>Aucune erreur. Les revues prédatrices n’ont qu’à bien se tenir.</p>`}
+    <h3>Cinq réflexes à garder</h3>
+    <ol class="reflexes">
+      <li><strong>Qui a relu ?</strong> Des spécialistes ont-ils contrôlé le texte, et en combien de temps ? Quelques jours, c’est trop court.</li>
+      <li><strong>Peut-on vérifier ?</strong> La méthode et les données sont-elles accessibles ?</li>
+      <li><strong>Qui paie ?</strong> Le financement et les liens d’intérêts sont-ils déclarés ?</li>
+      <li><strong>Qui parle ?</strong> Auteurs, revue et comité sont-ils identifiables ailleurs ?</li>
+      <li><strong>Que promet-on ?</strong> « Garanti », « miracle », « sous 48 h » : la science sérieuse ne promet pas.</li>
+    </ol>
+    <p>Le prix ne fait pas partie de la liste. Un article payant peut être excellent, un article gratuit peut être creux, et l’inverse.</p>
+    <h3>Pour aller plus loin</h3>
+    <ul class="links">
+      <li><a href="https://thinkchecksubmit.org/" target="_blank" rel="noopener">Think. Check. Submit.</a>, une liste de questions pour juger une revue</li>
+      <li><a href="https://doaj.org/" target="_blank" rel="noopener">DOAJ</a>, l’annuaire des revues en accès ouvert contrôlées</li>
+      <li><a href="https://www.ouvrirlascience.fr/" target="_blank" rel="noopener">Ouvrir la science</a>, le site français de la science ouverte</li>
+    </ul>
+    <button class="btn start" data-go="begin">Rejouer avec d’autres documents</button>`;
+}
+
+function render(top) {
+  const scr = S.screen, playing = scr === 'play' || scr === 'feedback';
+  $('hud').hidden = !playing;
+  if (playing) $('hud').innerHTML = `<span>Document <b>${S.i + 1}/${S.deck.length}</b></span><span>Score <b>${S.score}</b></span>${S.streak >= 2 ? `<span>Série <b>${S.streak}</b></span>` : ''}`;
+  $('main').innerHTML = { title: titleHTML, play: playHTML, feedback: feedbackHTML, end: endHTML }[scr]();
+  if (scr === 'play' && !timer) {
+    timer = setInterval(() => {
+      if (S.screen !== 'play') return;
+      S.t--;
+      const b = $('tbar'); if (b) b.style.width = Math.max(0, S.t) / TIME * 100 + '%';
+      if (S.t <= 0) answer(null);
+    }, 1000);
+  } else if (scr !== 'play' && timer) { clearInterval(timer); timer = null; }
+  if (top) window.scrollTo(0, 0);
+  if (scr === 'feedback') { const v = $('verdict'); if (v) v.focus({ preventScroll: true }); }
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.ans) return answer(b.dataset.ans === '1');
+  if (b.dataset.go === 'begin') return begin();
+  if (b.dataset.go === 'next') return next();
+});
+document.addEventListener('keydown', e => {
+  if (S.screen === 'play') { if (e.key === 'ArrowLeft') answer(false); if (e.key === 'ArrowRight') answer(true); }
+  else if (S.screen === 'feedback' && e.key === 'Enter' && e.target.tagName !== 'BUTTON') next();
+});
+
+function start(data) { S = data && data.screen ? data : fresh(); render(); }
+window.claude?.hot?.snapshot?.(() => S);
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>

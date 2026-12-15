@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Mur, jeu sur la science ouverte</title>
+<meta name="claude:search" content="Le Mur est un court jeu narratif en français sur la science ouverte. On incarne une conseillère municipale qui a cinq jours pour savoir si un désherbant fictif est dangereux près d'une école, d'abord dans un monde où les études sont payantes, puis dans un monde en accès ouvert. Fiction interactive à choix, avec un mini-jeu de tri de sources et un écran de comparaison final. Prototype de serious game, open science, accès ouvert.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+/* Plan : une semaine d'agenda sur papier froid. Le mur de briques ardoise monte en haut de page
+   à chaque blocage (acte 1) ; à l'acte 2 il tombe et l'orange de l'accès ouvert prend le relais. */
+:root {
+  --paper: #EDF0F3;
+  --card: #FFFFFF;
+  --ink: #16203A;
+  --muted: #5A657D;
+  --line: #CBD2DC;
+  --brick: #39445C;
+  --open: #D9620A;
+  --open-text: #A04604;
+  --good: #1D7A4F;
+  --bad: #B3382C;
+  --accent: var(--brick);
+  --accent-text: var(--brick);
+  --display: "Bricolage Grotesque", "Trebuchet MS", "Segoe UI", sans-serif;
+  --body: "Source Serif 4", Georgia, "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #111728; --card: #1A2236; --ink: #E8ECF4; --muted: #9CA7BF; --line: #303B57;
+    --brick: #6C7A9B; --open: #F28A2E; --open-text: #F5A458; --good: #5CC492; --bad: #F08A7E;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #111728; --card: #1A2236; --ink: #E8ECF4; --muted: #9CA7BF; --line: #303B57;
+  --brick: #6C7A9B; --open: #F28A2E; --open-text: #F5A458; --good: #5CC492; --bad: #F08A7E;
+}
+body[data-act="2"] { --accent: var(--open); --accent-text: var(--open-text); }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--body); font-size: 18px; line-height: 1.55;
+}
+.wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 56px; display: flex; flex-direction: column; gap: 18px; }
+h1, h2, h3, .ui, button { font-family: var(--display); }
+h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.1; }
+p { margin: 0; }
+a { color: var(--accent-text); }
+
+/* En-tête et mur */
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: -0.02em; }
+.actlabel { font-family: var(--display); font-size: 14px; color: var(--muted); }
+.wall { position: relative; display: flex; flex-direction: column-reverse; gap: 3px; overflow: hidden; border-bottom: 3px solid var(--accent); padding-top: 2px; }
+.wall .row {
+  height: 15px; opacity: .1;
+  background: repeating-linear-gradient(90deg, var(--brick) 0 46px, transparent 46px 50px);
+  transition: opacity .5s ease, transform .9s cubic-bezier(.5,0,.9,.4);
+}
+.wall .row:nth-child(even) { background-position: 25px 0; }
+.wall .row.on { opacity: 1; }
+.wall.fallen .row { opacity: 0; transform: translateY(60px) rotate(1.5deg); }
+.wall.fallen .row:nth-child(2) { transition-delay: .08s; } .wall.fallen .row:nth-child(3) { transition-delay: .16s; }
+.wall.fallen .row:nth-child(4) { transition-delay: .24s; } .wall.fallen .row:nth-child(5) { transition-delay: .32s; }
+.wall.fallen .row:nth-child(6) { transition-delay: .4s; }
+.wallcap { font-family: var(--display); font-size: 14px; color: var(--muted); margin-top: -10px; }
+
+/* Tableau de bord */
+.hud { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; font-family: var(--display); font-size: 15px; }
+.days { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.days li { padding: 3px 9px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); }
+.days li.past { text-decoration: line-through; }
+.days li.now { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 600; }
+.stat { display: flex; align-items: center; gap: 8px; }
+.stat b { font-variant-numeric: tabular-nums; }
+.pips { display: inline-flex; gap: 4px; }
+.pips i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--ink); }
+.pips i.full { background: var(--ink); }
+.meter { width: 120px; height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
+.meter span { display: block; height: 100%; background: var(--accent); transition: width .4s ease; }
+
+/* Corps */
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 18px; align-items: start; }
+.cols.solo { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 800px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.scene { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 26px 26px 28px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+@media (max-width: 500px) { .scene { padding: 20px 16px; } }
+.scene > p, .scene li { max-width: 62ch; }
+.kicker { font-family: var(--display); font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); font-weight: 600; }
+h2 { font-size: clamp(28px, 5vw, 40px); font-weight: 800; letter-spacing: -0.025em; }
+h3 { font-size: 18px; font-weight: 600; }
+.result { border-left: 4px solid var(--accent); padding: 4px 0 4px 16px; display: flex; flex-direction: column; gap: 10px; outline: none; }
+.result .did { font-family: var(--display); font-size: 14px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: var(--display); font-size: 13px; font-weight: 600; padding: 2px 9px; border-radius: 99px; border: 1.5px solid currentColor; }
+.chip.up { color: var(--good); } .chip.down { color: var(--bad); } .chip.wallchip { color: var(--ink); background: transparent; }
+.actions { display: flex; flex-direction: column; gap: 8px; }
+button { font-size: 16px; cursor: pointer; color: inherit; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.act {
+  text-align: left; background: var(--paper); border: 1.5px solid var(--line); border-radius: 5px;
+  padding: 11px 14px; display: flex; justify-content: space-between; gap: 12px; align-items: baseline;
+}
+.act:hover:not(:disabled) { border-color: var(--ink); }
+.act:disabled { cursor: default; color: var(--muted); background: transparent; border-style: dashed; }
+.act .cost { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.btn { align-self: flex-start; background: var(--ink); color: var(--paper); border: 0; border-radius: 5px; padding: 12px 20px; font-weight: 600; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
+.btn.open { background: var(--open); color: #16203A; }
+.row-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.notes { background: transparent; border: 1px dashed var(--line); border-radius: 6px; padding: 16px 18px; font-size: 16px; }
+.notes h3 { margin-bottom: 8px; }
+.notes ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.notes .empty { color: var(--muted); }
+
+/* Écran titre */
+.hero h1 { font-size: clamp(64px, 16vw, 150px); font-weight: 800; letter-spacing: -0.05em; line-height: .85; }
+.paywall { border: 1.5px solid var(--ink); border-radius: 5px; padding: 14px 16px; max-width: 440px; font-family: var(--display); display: flex; flex-direction: column; gap: 6px; background: var(--paper); }
+.paywall small { color: var(--muted); font-size: 13px; }
+.paywall .price { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 8px; font-weight: 600; }
+.paywall .lock { background: var(--brick); color: #fff; padding: 4px 12px; border-radius: 4px; font-variant-numeric: tabular-nums; }
+.fine { font-size: 15px; color: var(--muted); }
+
+/* Tri */
+.timer { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.timer span { display: block; height: 100%; background: var(--ink); transition: width 1s linear; }
+.srccard { border: 1.5px solid var(--ink); border-radius: 5px; padding: 18px; display: flex; flex-direction: column; gap: 10px; background: var(--paper); }
+.srccard .src { font-family: var(--display); font-size: 14px; color: var(--muted); }
+.srccard .ttl { font-family: var(--display); font-size: 22px; font-weight: 600; line-height: 1.2; }
+.srccard ul { margin: 0; padding-left: 18px; font-size: 16px; }
+.srccard li.new { color: var(--open-text); font-weight: 600; }
+.verdicts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 16px; }
+.verdicts li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; }
+.verdicts .mark { font-family: var(--display); font-weight: 800; }
+.verdicts .okm { color: var(--good); } .verdicts .kom { color: var(--bad); }
+
+/* Graphique */
+.chart { display: flex; flex-direction: column; gap: 8px; max-width: 520px; font-family: var(--display); }
+.chart .ttl { font-size: 15px; font-weight: 600; }
+.plot { position: relative; height: 170px; display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--muted); padding-left: 38px; }
+.plot .grid { position: absolute; left: 38px; right: 0; border-top: 1px solid var(--line); }
+.plot .grid span { position: absolute; left: -38px; top: -9px; font-size: 12px; color: var(--muted); width: 32px; text-align: right; }
+.plot .base { position: absolute; left: 38px; right: 0; bottom: 10%; border-top: 1.5px dashed var(--muted); }
+.plot .base span { position: absolute; right: 0; bottom: 3px; font-size: 12px; color: var(--muted); background: var(--card); padding-left: 4px; }
+.bar { flex: 1; height: 100%; background: transparent; border: 0; padding: 0; display: flex; align-items: flex-end; justify-content: center; position: relative; z-index: 1; }
+.bar i { display: block; width: min(34px, 70%); background: var(--open); opacity: .45; border-radius: 4px 4px 0 0; }
+.bar:hover i, .bar[aria-pressed="true"] i { opacity: 1; }
+.xlabels { display: flex; gap: 2px; padding-left: 38px; font-size: 12px; color: var(--muted); }
+.xlabels span { flex: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.readout { font-size: 15px; font-family: var(--body); }
+.chart small { color: var(--muted); font-size: 12px; }
+
+/* Comparaison finale */
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-family: var(--display); font-size: 16px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+td.n { font-variant-numeric: tabular-nums; }
+td.o { color: var(--open-text); font-weight: 600; }
+.lessons { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.black { background: #0B0F1A; color: #F1F3F8; border-color: #0B0F1A; }
+.black .kicker { color: #F5A458; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body data-act="1">
+<div class="wrap">
+  <header class="top">
+    <div class="brand">Le Mur</div>
+    <div class="actlabel" id="actlabel"></div>
+  </header>
+  <div class="wall" id="wall" aria-hidden="true">
+    <div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div>
+  </div>
+  <div class="wallcap" id="wallcap"></div>
+  <div class="hud" id="hud"></div>
+  <div class="cols" id="cols">
+    <main class="scene" id="scene"></main>
+    <aside class="notes" id="notes"></aside>
+  </div>
+</div>
+
+<script>
+const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
+const CAP = 95;
+let S;
+let timer = null;
+
+/* ---------- Contenu : journées ---------- */
+const STORY = {
+  1: [
+    { title: `Un dossier de quatre pages`,
+      intro: `Le dossier Verdalis est arrivé ce matin : quatre pages du fabricant, aucune étude. Le conseil vote vendredi à 20 h. La cour de l’école est à 30 m du premier champ.`,
+      actions: [
+        { id: 'a1', label: `Chercher « Verdalis école » sur le web`,
+          run: () => ({ cert: 5, wall: true, note: `Une étude existe (2023). La lire coûte 39 €.`,
+            text: `Troisième résultat : « Exposition au Verdalis en milieu scolaire », Revue de santé environnementale, 2023. C’est exactement votre question. Vous cliquez. Une page s’affiche : <strong>Lire cet article : 39 €</strong>.` }) },
+        { id: 'a2', label: `Payer 39 € pour lire l’étude`, price: 39, show: s => s.done.a1,
+          run: s => { s.flags.paid = true; return { cert: 20, note: `Étude lue : des irritations ont été mesurées chez des enfants exposés. Les distances sont dans une annexe que je n’ai pas.`,
+            text: `Quatorze pages serrées. Vous comprenez l’essentiel : des irritations des yeux et des voies respiratoires ont été mesurées chez des enfants exposés. À quelle distance du champ ? Le tableau est dans une annexe, « données disponibles sur demande ».` }; } },
+        { id: 'a3', label: `Chercher une version gratuite de l’étude`, show: s => s.done.a1,
+          run: () => ({ wall: true, text: `Trois sites citent l’étude. Aucun ne la donne à lire. Tous renvoient vers la même page de paiement.` }) },
+        { id: 'a4', label: `Appeler le maire pour connaître son avis`,
+          run: () => ({ note: `Le maire s’en tient à la brochure du fabricant.`,
+            text: `Il a lu la brochure. « Si c’était dangereux, ce ne serait pas en vente. » Il n’a rien d’autre sous la main, et vous non plus.` }) }
+      ] },
+    { title: `Deux documents, deux réponses`,
+      intro: `Deux documents circulent depuis hier soir dans le groupe des parents d’élèves. Ils disent le contraire l’un de l’autre.`,
+      actions: [
+        { id: 'b1', label: `Lire le résumé gratuit de l’étude`,
+          run: () => ({ cert: 5, note: `Résumé gratuit : « des effets ont été observés ». Sans précision.`,
+            text: `Huit lignes. « Des effets ont été observés chez certains enfants exposés. » Lesquels, combien, à quelle distance : le résumé ne le dit pas. La suite est payante.` }) },
+        { id: 'b2', label: `Lire la brochure du fabricant`,
+          run: s => ({ cert: (s.done.b1 || s.flags.paid) ? -5 : 0, note: `Brochure du fabricant : « aucun risque », d’après une étude interne non publiée.`,
+            text: `Douze pages en couleur, gratuites, faciles à lire. « Aucun risque dans des conditions normales d’utilisation », selon « une étude interne ». Vous ne pouvez pas consulter cette étude.` }) },
+        { id: 'b3', label: `Lire l’article du journal local`,
+          run: () => ({ cert: -5, note: `Journal local : article alarmant, qui ne cite aucune étude.`,
+            text: `« Verdalis : un poison aux portes de l’école ? » L’article cite un collectif d’habitants et un médecin à la retraite. Le journaliste n’a pas eu accès à l’étude non plus.` }) }
+      ] },
+    { title: `Données disponibles sur demande`,
+      intro: `Il vous faudrait les mesures elles-mêmes : à quelle distance, combien d’enfants. L’article indique « données disponibles sur demande ». Vous demandez.`,
+      actions: [
+        { id: 'c1', label: `Écrire à l’autrice de l’étude`,
+          run: () => ({ wall: true, note: `L’autrice est absente jusqu’au 28. Le vote sera passé.`,
+            text: `Réponse immédiate, automatique : « Je suis en mission de terrain jusqu’au 28. Je répondrai à mon retour. » Elle n’y est pour rien. Le vote a lieu le 14.` }) },
+        { id: 'c2', label: `Écrire à l’éditeur de la revue`,
+          run: () => ({ wall: true, text: `« Les données appartiennent aux auteurs. Pour l’accès aux articles, nous proposons un abonnement institutionnel. » Le devis joint dépasse le budget annuel de votre médiathèque.` }) },
+        { id: 'c3', label: `Demander un avis aux services de l’État`,
+          run: () => ({ wall: true, text: `« Votre demande a bien été enregistrée. Délai de réponse : 30 jours. »` }) }
+      ] },
+    { title: `Quatre-vingts kilomètres`,
+      intro: `La bibliothécaire de la commune vous a laissé un message : la médiathèque n’est pas abonnée à la revue. La bibliothèque universitaire l’est, pour une lecture sur place, à 80 km.`,
+      actions: [
+        { id: 'd2', label: `Aller à la bibliothèque universitaire`, cost: 3, price: 15,
+          run: s => ({ cert: s.flags.paid ? 5 : 20, wall: true,
+            note: s.flags.paid ? `Bibliothèque universitaire : l’annexe sur les distances n’y est pas non plus.` : `Étude lue sur place : des irritations ont été mesurées chez des enfants exposés. L’annexe sur les distances n’est pas disponible.`,
+            text: s.flags.paid
+              ? `Une heure de route. Vous relisez l’article sur un poste de la bibliothèque, puis vous demandez l’annexe. Elle ne fait pas partie de l’abonnement. La journée est finie.`
+              : `Une heure de route. Sur un poste de la bibliothèque, vous lisez enfin l’article et vous recopiez la conclusion à la main : des irritations ont été mesurées chez des enfants exposés. L’annexe sur les distances ne fait pas partie de l’abonnement. La journée est finie.` }) },
+        { id: 'd3', label: `Ouvrir le courriel « Étude express : Verdalis sans danger »`,
+          run: () => ({ note: `Une « étude express » rassurante circule. Je ne sais pas ce qu’elle vaut.`,
+            text: `Un PDF gratuit, mis en page comme un article scientifique, dans le « Journal international des sciences du vivant ». Il conclut à l’absence de danger. Rien ne vous permet de savoir qui l’a relu.` }) },
+        { id: 'd4', label: `Appeler une élue de la commune voisine`,
+          run: () => ({ text: `Ils ont voté l’an dernier. « On a fait comme on a pu. On n’avait rien de plus que vous. »` }) },
+        { id: 'd5', label: `Relire vos notes et préparer le vote`,
+          run: () => ({ cert: 5, text: `Vous mettez vos notes au propre. Il y a peu de faits et beaucoup de points d’interrogation.` }) }
+      ] }
+  ],
+  2: [
+    { title: `Le même lundi`,
+      intro: `Même dossier, même vote vendredi à 20 h, même cour d’école à 30 m du champ. Une seule chose a changé : les résultats de la recherche publique sont en accès ouvert.`,
+      actions: [
+        { id: 'A1', label: `Chercher « Verdalis école » sur le web`,
+          run: () => ({ cert: 30, note: `Étude lue (2023) : irritations mesurées chez les enfants des écoles proches des champs traités. L’effet dépend de la distance.`,
+            text: `Même résultat, même étude. Cette fois le lien mène à une archive ouverte : le texte complet s’affiche, avec un résumé en langage courant. « Des irritations des yeux et des voies respiratoires ont été mesurées chez les enfants dont l’école est proche des parcelles traitées. L’effet dépend de la distance. »` }) },
+        { id: 'A4', label: `Regarder qui a financé l’étude`, show: s => s.done.A1,
+          run: () => ({ cert: 5, note: `Étude financée sur fonds publics, sans lien déclaré avec le fabricant.`,
+            text: `C’est écrit en dernière page : financement public, aucun lien d’intérêt avec le fabricant.` }) },
+        { id: 'A3', label: `Appeler le maire pour connaître son avis`,
+          run: s => ({ note: s.done.A1 ? `Le maire a reçu le lien vers l’étude.` : `Le maire s’en tient à la brochure du fabricant.`,
+            text: s.done.A1
+              ? `Il a lu la brochure. Vous lui envoyez le lien vers l’étude pendant l’appel. « Je regarde ça ce soir. »`
+              : `Il a lu la brochure. « Si c’était dangereux, ce ne serait pas en vente. »` }) }
+      ] },
+    { title: `Les mesures, sous vos yeux`,
+      intro: `L’étude renvoie vers ses données, déposées en ligne avec le protocole de mesure. Les deux documents contradictoires circulent toujours chez les parents d’élèves.`,
+      actions: [
+        { id: 'B1', label: `Ouvrir les données de l’étude`,
+          run: s => { s.flags.seuil = true; return { cert: 25, chart: true, note: `Données : le risque est net à moins de 50 m, et rejoint le niveau habituel au-delà.`,
+            text: `Un tableau, et un graphique que vous pouvez explorer. Cliquez sur une barre.` }; } },
+        { id: 'B2', label: `Lire la brochure du fabricant`,
+          run: () => ({ cert: 5, note: `Brochure : les « conditions normales » du fabricant correspondent à 100 m de distance.`,
+            text: `« Aucun risque dans des conditions normales d’utilisation. » Vous pouvez maintenant comparer. En petits caractères, l’essai du fabricant a été fait à 100 m. La brochure ne ment pas, elle ne parle pas de votre cas.` }) },
+        { id: 'B3', label: `Lire l’article du journal local`,
+          run: () => ({ cert: 5, note: `Journal local : article mesuré, qui cite l’étude.`,
+            text: `« Verdalis près de l’école : ce que disent les mesures ». Le journaliste a lu l’étude, lui aussi. Son article donne le lien et parle d’un risque « à proximité immédiate ».` }) }
+      ] },
+    { title: `Quelqu’un a-t-il vérifié ?`,
+      intro: `Un résultat seul reste fragile. Vous cherchez si d’autres l’ont contrôlé.`,
+      actions: [
+        { id: 'C1', label: `Chercher si l’étude a été refaite`,
+          run: s => { s.flags.seuil = true; return { cert: 15, note: `Une seconde équipe a refait les mesures dans 12 écoles (2024) : même seuil, 50 m.`,
+            text: `Oui. En 2024, une autre équipe a repris le protocole dans douze écoles. Elle trouve le même seuil : à partir de 50 m, plus de différence avec les écoles sans épandage.` }; } },
+        { id: 'C2', label: `Lire les rapports des évaluateurs`,
+          run: () => ({ cert: 5, note: `Les rapports des évaluateurs sont publics : ils ont exigé des mesures en plus, les auteurs les ont faites.`,
+            text: `Avant publication, deux spécialistes ont relu l’étude. Leurs rapports sont en ligne. L’un demandait des mesures par vent fort. Les auteurs les ont ajoutées.` }) },
+        { id: 'C3', label: `Écrire à l’autrice de l’étude`,
+          run: s => { s.flags.wrote = true; return { text: `Vous posez une question précise : « Une bande de 50 m sans traitement suffirait-elle à protéger la cour ? » Réponse automatique : elle est sur le terrain. Mais cette fois, votre question n’attend pas ses données.` }; } }
+      ] },
+    { title: `Une journée d’avance`,
+      intro: s => s.flags.wrote
+        ? `L’autrice vous a répondu depuis le terrain, en trois lignes : « Oui, 50 m est la distance que nous recommandons. Nos mesures valent par vent faible : prévoyez de ne pas traiter les jours de vent. »`
+        : `Vous savez déjà l’essentiel. Il vous reste une journée, et pour une fois du temps devant vous.`,
+      enter: s => { if (s.flags.wrote && !s.flags.replied) { s.flags.replied = true; s.cert = Math.min(CAP, s.cert + 5); s.notes.push(`L’autrice confirme : 50 m, et pas de traitement les jours de vent.`); } },
+      actions: [
+        { id: 'D1', label: `Présenter les résultats aux parents d’élèves`,
+          run: () => ({ note: `Les parents d’élèves ont vu le graphique.`,
+            text: `Vingt personnes dans la salle des fêtes. Vous projetez le graphique. La discussion porte sur la distance, plus sur la question de savoir qui croire.` }) },
+        { id: 'D3', label: `Ouvrir le courriel « Étude express : Verdalis sans danger »`,
+          run: () => ({ cert: 5, note: `L’« étude express » : publiée en 48 h contre paiement, sans évaluateurs ni données.`,
+            text: `Le PDF est gratuit, lui aussi. Vous cherchez ce que vous avez appris à chercher : pas de rapports d’évaluateurs, pas de données, publication garantie en 48 h contre paiement, auteur consultant pour le fabricant. Un texte en accès libre n’est pas forcément sérieux.` }) },
+        { id: 'D2', label: `Rédiger un amendement pour le conseil`, show: s => s.flags.seuil,
+          run: () => ({ note: `Amendement prêt : autoriser, avec une bande de 50 m sans traitement autour de l’école.`,
+            text: `Une demi-page : autorisation du Verdalis sur la commune, sauf dans une bande de 50 m autour de l’école. Vous joignez le lien vers les deux études.` }) }
+      ] }
+  ]
+};
+
+/* ---------- Contenu : tri des sources ---------- */
+const SOURCES = [
+  { src: `Revue de santé environnementale`, ttl: `Exposition au Verdalis en milieu scolaire`, c1: `Vocabulaire technique`, c2: `Relue par deux spécialistes, données en ligne, financement public`, ok: true },
+  { src: `Brochure du fabricant`, ttl: `Verdalis, la nature maîtrisée`, c1: `Mise en page soignée, « testé en laboratoire »`, c2: `Étude interne jamais publiée, payée par le vendeur`, ok: false },
+  { src: `Journal international des sciences du vivant`, ttl: `Verdalis sans danger : la preuve`, c1: `Présentation d’article scientifique, lecture gratuite`, c2: `Publié en 48 h contre paiement, aucun évaluateur, aucune donnée`, ok: false },
+  { src: `Message partagé 4 000 fois`, ttl: `Verdalis : on nous cache tout`, c1: `Très partagé, ton alarmé`, c2: `Aucune source citée`, ok: false },
+  { src: `Seconde étude, citée sur un forum`, ttl: `Verdalis près des écoles : nouvelles mesures dans 12 établissements`, c1: `Texte réservé aux abonnés`, c2: `En accès ouvert : méthode et données en ligne, confirme la première étude`, ok: true },
+  { src: `Magazine de science grand public`, ttl: `Faut-il s’inquiéter du Verdalis ?`, c1: `Ton léger, illustrations`, c2: `Journaliste identifiée, liens vers les deux études et leurs données`, ok: true }
+];
+const SORT_TIME = 45;
+
+/* ---------- Contenu : votes ---------- */
+const VOTES = {
+  pour: `Autoriser le Verdalis`,
+  contre: `Interdire le Verdalis sur toute la commune`,
+  abst: `M’abstenir`,
+  bande: `Autoriser, avec une bande de 50 m sans traitement autour de l’école`
+};
+const CHART = { d: [10, 25, 50, 75, 100, 150, 200], v: [18, 11, 3, 2, 2, 2, 2] };
+
+/* ---------- État ---------- */
+function fresh() {
+  return { screen: 'title', act: 1, day: 0, left: 3, money: 50, cert: 0, walls: 0, notes: [], done: {}, flags: {}, last: null,
+    sort: null, scores: {}, recap: {}, vote: null, bar: 1, fallen: false };
+}
+function resetAct(act) {
+  Object.assign(S, { act, day: 0, left: 3, money: 50, cert: 0, walls: 0, notes: [], done: {}, flags: {}, last: null, sort: null, vote: null, bar: 1, screen: 'day' });
+}
+const clamp = n => Math.max(0, Math.min(CAP, n));
+const today = () => STORY[S.act][S.day];
+const $ = id => document.getElementById(id);
+
+/* ---------- Actions de jeu ---------- */
+function doAction(id) {
+  const a = today().actions.find(x => x.id === id);
+  if (!a || S.done[id]) return;
+  const cost = a.cost || 1, price = a.price || 0;
+  if (S.left < cost || S.money < price) return;
+  S.left -= cost; S.money -= price;
+  const r = a.run(S);
+  S.cert = clamp(S.cert + (r.cert || 0));
+  if (r.wall) S.walls++;
+  if (r.note) S.notes.push(r.note);
+  S.done[id] = true;
+  S.last = { label: a.label, text: r.text, cert: r.cert || 0, wall: !!r.wall, chart: !!r.chart, price };
+  render('result');
+}
+function nextDay() {
+  S.last = null;
+  const sortDay = S.act === 1 ? 1 : 2;
+  if (S.day === sortDay && S.scores[S.act] == null) { S.screen = 'sortIntro'; return render('top'); }
+  advance();
+}
+function advance() {
+  if (S.day >= 3) { S.day = 4; S.screen = 'vote'; return render('top'); }
+  S.day++; S.left = 3; S.screen = 'day';
+  const d = today(); if (d.enter) d.enter(S);
+  render('top');
+}
+function startSort() { S.sort = { i: 0, ans: [], t: SORT_TIME }; S.screen = 'sort'; render('top'); }
+function answerSort(v) {
+  S.sort.ans.push(v); S.sort.i++;
+  if (S.sort.i >= SOURCES.length) endSort(); else render();
+}
+function endSort() {
+  while (S.sort.ans.length < SOURCES.length) S.sort.ans.push(null);
+  const score = SOURCES.filter((c, i) => S.sort.ans[i] === c.ok).length;
+  S.scores[S.act] = score;
+  if (S.act === 2 && score >= 5) S.cert = clamp(S.cert + 5);
+  S.notes.push(`Tri des sources : ${score} sur ${SOURCES.length}.`);
+  S.screen = 'sortEnd'; render('top');
+}
+function castVote(v) {
+  S.vote = v;
+  S.recap[S.act] = { spent: 50 - S.money, walls: S.walls, cert: S.cert, vote: v, score: S.scores[S.act] };
+  S.screen = 'epilogue'; render('top');
+}
+
+/* ---------- Rendu ---------- */
+function chips(l) {
+  let h = '';
+  if (l.cert > 0) h += `<span class="chip up">Certitude +${l.cert}</span>`;
+  if (l.cert < 0) h += `<span class="chip down">Certitude ${l.cert} : les sources se contredisent</span>`;
+  if (l.price) h += `<span class="chip down">− ${l.price} €</span>`;
+  if (l.wall) h += `<span class="chip wallchip">Un mur de plus</span>`;
+  return h ? `<div class="chips">${h}</div>` : '';
+}
+function chartHTML() {
+  const i = S.bar, d = CHART.d[i], v = CHART.v[i];
+  const bars = CHART.d.map((x, k) => `<button class="bar" data-bar="${k}" aria-pressed="${k === i}" aria-label="À ${x} mètres : ${CHART.v[k]} enfants sur 100" title="${x} m : ${CHART.v[k]} %"><i style="height:${CHART.v[k] / 20 * 100}%"></i></button>`).join('');
+  const verdict = v > 2 ? `soit ${v - 2} de plus que dans une école sans épandage` : `comme dans une école sans épandage`;
+  return `<div class="chart">
+    <div class="ttl">Enfants ayant eu des irritations, selon la distance entre l’école et le champ traité</div>
+    <div class="plot">
+      <div class="grid" style="bottom:100%"><span>20 %</span></div>
+      <div class="grid" style="bottom:50%"><span>10 %</span></div>
+      <div class="base"><span>École sans épandage : 2 %</span></div>
+      ${bars}
+    </div>
+    <div class="xlabels">${CHART.d.map(x => `<span>${x} m</span>`).join('')}</div>
+    <p class="readout" aria-live="polite"><strong>À ${d} m :</strong> ${v} enfants sur 100, ${verdict}. La cour de votre école est à 30 m.</p>
+    <small>Données fictives, inventées pour le jeu.</small>
+  </div>`;
+}
+function dayHTML() {
+  const d = today();
+  const intro = typeof d.intro === 'function' ? d.intro(S) : d.intro;
+  const acts = d.actions.filter(a => !a.show || a.show(S)).map(a => {
+    const cost = a.cost || 1, price = a.price || 0;
+    let why = '', dis = false;
+    if (S.done[a.id]) { dis = true; why = 'Fait'; }
+    else if (S.left < cost) { dis = true; why = S.left === 0 ? 'Plus d’action aujourd’hui' : `Demande ${cost} actions, il vous en reste ${S.left}`; }
+    else if (S.money < price) { dis = true; why = `Coûte ${price} €, il vous reste ${S.money} €`; }
+    else why = `${cost} action${cost > 1 ? 's' : ''}${price ? ` · ${price} €` : ''}`;
+    return `<button class="act" data-do="${a.id}" ${dis ? 'disabled' : ''}><span>${a.label}</span><span class="cost">${why}</span></button>`;
+  }).join('');
+  const res = S.last ? `<div class="result" id="result" tabindex="-1"><div class="did">${S.last.label}</div><p>${S.last.text}</p>${S.last.chart ? chartHTML() : ''}${chips(S.last)}</div>` : '';
+  const nextLabel = S.day === 3 ? 'Passer à vendredi, jour du vote' : 'Passer au lendemain';
+  return `<p class="kicker">Acte ${S.act} · ${DAYS[S.day]}</p><h2>${d.title}</h2><p>${intro}</p>${res}
+    <h3>Que faites-vous ? ${S.left > 0 ? `Il vous reste ${S.left} action${S.left > 1 ? 's' : ''}.` : 'La journée est finie.'}</h3>
+    <div class="actions">${acts}</div>
+    <button class="btn ${S.left > 0 ? 'ghost' : ''}" data-go="next">${nextLabel}</button>`;
+}
+function titleHTML() {
+  return `<div class="hero"><h1>Le Mur</h1></div>
+    <p>Vous êtes <strong>Inès, conseillère municipale</strong> d’une commune de 3 000 habitants. Vendredi, le conseil vote l’autorisation du Verdalis, un désherbant, sur les champs qui bordent l’école.</p>
+    <p>Vous avez cinq jours pour répondre à une question : est-ce dangereux pour les enfants ? Des chercheurs l’ont étudiée. Leur réponse existe.</p>
+    <div class="paywall"><small>Revue de santé environnementale · 2023</small><div>Exposition au Verdalis en milieu scolaire</div><div class="price"><span>Lire cet article</span><span class="lock">39 €</span></div></div>
+    <button class="btn" data-go="start">Commencer la semaine</button>
+    <p class="fine">Environ 10 minutes. Trois actions par jour, 50 € en poche. L’histoire, le produit et les études sont inventés.</p>`;
+}
+function sortIntroHTML() {
+  const r2 = S.act === 2;
+  return `<p class="kicker">Acte ${S.act} · ${DAYS[S.day]} soir</p><h2>Six sources, ${SORT_TIME} secondes</h2>
+    <p>Le soir, votre téléphone déborde : articles, brochures, messages transférés. Pour chacun, décidez vite si vous pouvez vous y fier.</p>
+    <p>${r2 ? `Ce sont les six mêmes que la première fois. Mais dans ce monde, chaque source montre comment elle a été faite : qui l’a relue, qui l’a payée, où sont ses données.` : `Vous n’avez que ce qui se voit : le titre, l’origine, le ton.`}</p>
+    <button class="btn" data-go="sort">Commencer le tri</button>`;
+}
+function sortHTML() {
+  const c = SOURCES[S.sort.i], r2 = S.act === 2;
+  return `<p class="kicker">Tri des sources · ${S.sort.i + 1} sur ${SOURCES.length}</p>
+    <div class="timer" role="timer" aria-label="Temps restant"><span id="tbar" style="width:${S.sort.t / SORT_TIME * 100}%"></span></div>
+    <div class="srccard"><div class="src">${c.src}</div><div class="ttl">${c.ttl}</div>
+      <ul><li>${c.c1}</li>${r2 ? `<li class="new">${c.c2}</li>` : ''}</ul></div>
+    <div class="row-btns"><button class="btn" data-sort="1">Fiable</button><button class="btn ghost" data-sort="0">Douteux</button></div>`;
+}
+function sortEndHTML() {
+  const sc = S.scores[S.act], r2 = S.act === 2;
+  const list = SOURCES.map((c, i) => {
+    const good = S.sort.ans[i] === c.ok;
+    return `<li><span class="mark ${good ? 'okm' : 'kom'}" aria-label="${good ? 'Bonne réponse' : 'Erreur'}">${good ? '✓' : '✗'}</span><span><strong>${c.ttl}</strong> : ${c.ok ? 'fiable' : 'douteux'}. ${c.c2}.</span></li>`;
+  }).join('');
+  let msg;
+  if (!r2) msg = `Vous ne pouviez pas voir ces explications en triant. Sans elles, une brochure bien mise en page et une étude sérieuse se ressemblent.`;
+  else msg = `Premier tri : ${S.scores[1]} sur ${SOURCES.length}. Celui-ci : ${sc} sur ${SOURCES.length}. Le piège était la troisième source : gratuite, mais publiée sans aucun contrôle.`;
+  return `<p class="kicker">Tri des sources · résultat</p><h2>${sc} sur ${SOURCES.length}</h2><p>${msg}</p>
+    <ul class="verdicts">${list}</ul><button class="btn" data-go="afterSort">Passer au lendemain</button>`;
+}
+function voteHTML() {
+  const opts = ['pour', 'contre', 'abst'];
+  if (S.act === 2 && S.flags.seuil) opts.unshift('bande');
+  const low = S.cert < 50;
+  return `<p class="kicker">Acte ${S.act} · Vendredi, 20 h</p><h2>Le vote</h2>
+    <p>Salle du conseil. Le maire lit la délibération et se tourne vers vous. Votre certitude : <strong>${S.cert} %</strong>. ${low ? `Vous allez décider sans savoir.` : `Vous savez de quoi vous parlez, et vous pouvez le montrer.`}</p>
+    ${opts[0] === 'bande' ? `<p>Une quatrième option existe ce soir. Lundi dernier, personne n’aurait pu l’imaginer : il fallait connaître le seuil de 50 m.</p>` : ''}
+    <div class="actions">${opts.map(o => `<button class="act" data-vote="${o}"><span>${VOTES[o]}</span></button>`).join('')}</div>`;
+}
+function epilogueHTML() {
+  const v = S.vote;
+  if (S.act === 1) {
+    const out = {
+      pour: `L’autorisation passe. Au printemps, le Verdalis est épandu jusqu’à la clôture de la cour. En juin, onze enfants consultent pour des irritations des yeux.`,
+      abst: `Sans votre voix, l’autorisation passe à 8 contre 6. Au printemps, le Verdalis est épandu jusqu’à la clôture de la cour. En juin, onze enfants consultent pour des irritations des yeux.`,
+      contre: `L’interdiction passe à une voix. L’agriculteur doit changer de méthode sur toutes ses parcelles, y compris celles situées à 300 m de l’école, où le produit ne posait aucun problème.`
+    }[v];
+    return `<p class="kicker">Acte 1 · Six mois plus tard</p><h2>Ce que vous ne pouviez pas lire</h2><p>${out}</p>
+      <p>À l’automne, une mère d’élève qui travaille à l’université vous transmet une seconde étude. Elle fixait un seuil précis : à partir de 50 m, plus aucun effet mesurable. Elle existait déjà le soir du vote. Personne au conseil ne l’avait lue.</p>
+      <button class="btn" data-go="switch">Continuer</button>`;
+  }
+  const out = {
+    bande: `L’amendement est adopté à l’unanimité. L’agriculteur garde ses parcelles, la cour est protégée, et la délibération cite les deux études.`,
+    pour: `L’autorisation passe sans condition. Vous connaissiez le seuil de 50 m. Au printemps, le produit est épandu à 30 m de la cour.`,
+    contre: `L’interdiction passe. Vous saviez qu’au-delà de 50 m le produit ne posait pas de problème mesurable : l’agriculteur change de méthode partout, sans nécessité.`,
+    abst: `Sans votre voix, l’autorisation passe sans condition. Vous aviez pourtant les chiffres en main.`
+  }[v];
+  return `<p class="kicker">Acte 2 · Six mois plus tard</p><h2>${v === 'bande' ? 'Une décision qui tient' : 'Savoir ne suffit pas'}</h2><p>${out}</p>
+    <p>${v === 'bande' ? `Personne ne vous a donné la réponse. Vous avez pu la construire, la vérifier et la montrer aux autres.` : `L’accès ouvert ne décide pas à votre place. Il vous a donné de quoi décider. Le reste vous appartenait.`}</p>
+    <button class="btn" data-go="final">Comparer les deux semaines</button>`;
+}
+function switchHTML() {
+  return `<p class="kicker">Et si</p><h2>Les chercheurs avaient la réponse. Elle était derrière un mur.</h2>
+    <p>Cette semaine, vous avez rencontré ${S.recap[1].walls} mur${S.recap[1].walls > 1 ? 's' : ''}. Aucun ne tenait à la science elle-même : un prix, un abonnement, une annexe introuvable, des données « sur demande ».</p>
+    <p>Rejouons la même semaine dans un monde où les résultats de la recherche publique sont ouverts à tous.</p>
+    <button class="btn open" data-go="act2">Faire tomber le mur</button>`;
+}
+function finalHTML() {
+  const a = S.recap[1], b = S.recap[2];
+  const row = (l, x, y) => `<tr><th scope="row">${l}</th><td class="n">${x}</td><td class="n o">${y}</td></tr>`;
+  return `<p class="kicker">Bilan</p><h2>Deux semaines, une seule différence</h2>
+    <div class="tablewrap"><table><thead><tr><th></th><th>Monde fermé</th><th>Monde ouvert</th></tr></thead><tbody>
+      ${row('Murs rencontrés', a.walls, b.walls)}
+      ${row('Argent dépensé', a.spent + ' €', b.spent + ' €')}
+      ${row('Certitude au moment du vote', a.cert + ' %', b.cert + ' %')}
+      ${row('Sources bien triées', a.score + ' sur 6', b.score + ' sur 6')}
+      ${row('Votre vote', VOTES[a.vote], VOTES[b.vote])}
+    </tbody></table></div>
+    <h3>Ce que le jeu raconte</h3>
+    <ol class="lessons">
+      <li>Une grande part de la recherche est financée par l’argent public. Ses résultats sont pourtant souvent payants à la lecture.</li>
+      <li>La science ouverte rend les articles, les données et les méthodes lisibles et vérifiables par tout le monde.</li>
+      <li>Elle ne livre pas une vérité toute faite. Elle donne à chacun les moyens de juger, et un texte gratuit n’est pas pour autant sérieux.</li>
+    </ol>
+    <h3>Pour aller plus loin</h3>
+    <ul class="lessons">
+      <li><a href="https://www.ouvrirlascience.fr/" target="_blank" rel="noopener">Ouvrir la science</a>, le site français de la science ouverte</li>
+      <li><a href="https://hal.science/" target="_blank" rel="noopener">HAL</a>, une archive ouverte où lire des travaux de recherche</li>
+      <li><a href="https://barometredelascienceouverte.esr.gouv.fr/" target="_blank" rel="noopener">Baromètre de la science ouverte</a>, pour suivre la part des publications en accès ouvert</li>
+    </ul>
+    <button class="btn ghost" data-go="restart">Rejouer depuis le début</button>
+    <p class="fine">Inès, le Verdalis, les études et leurs chiffres sont inventés pour ce prototype.</p>`;
+}
+
+function render(focus) {
+  document.body.dataset.act = S.act;
+  const scr = S.screen;
+  const playing = ['day', 'sortIntro', 'sort', 'sortEnd', 'vote'].includes(scr);
+  // Mur
+  const rows = [...$('wall').children];
+  const shown = S.act === 1 ? S.walls : 0;
+  rows.forEach((r, i) => r.classList.toggle('on', scr === 'title' ? i < 3 : i < shown));
+  $('wall').classList.toggle('fallen', S.act === 2 || scr === 'final');
+  $('wallcap').textContent = scr === 'title' ? '' : S.act === 1 ? `Murs rencontrés : ${S.walls}` : 'Monde ouvert : aucun mur';
+  $('actlabel').textContent = scr === 'title' ? 'Un jeu sur la science ouverte' : scr === 'final' ? 'Bilan' : S.act === 1 ? 'Acte 1 · Le monde fermé' : 'Acte 2 · Le monde ouvert';
+  // Tableau de bord
+  $('hud').hidden = !playing;
+  if (playing) {
+    $('hud').innerHTML = `<ol class="days" aria-label="Semaine">${DAYS.map((d, i) => `<li class="${i === S.day ? 'now' : i < S.day ? 'past' : ''}"${i === S.day ? ' aria-current="step"' : ''}>${d.slice(0, 3)}</li>`).join('')}</ol>
+      <div class="stat">Actions <span class="pips" role="img" aria-label="${S.left} sur 3">${[0, 1, 2].map(i => `<i class="${i < S.left ? 'full' : ''}"></i>`).join('')}</span></div>
+      <div class="stat">Budget <b>${S.money} €</b></div>
+      <div class="stat">Certitude <span class="meter"><span style="width:${S.cert}%"></span></span> <b>${S.cert} %</b></div>`;
+  }
+  // Carnet
+  $('notes').hidden = !playing;
+  $('cols').classList.toggle('solo', !playing);
+  $('notes').innerHTML = `<h3>Carnet d’Inès</h3>` + (S.notes.length ? `<ul>${S.notes.map(n => `<li>${n}</li>`).join('')}</ul>` : `<p class="empty">Rien de sûr pour l’instant.</p>`);
+  // Scène
+  const html = { title: titleHTML, day: dayHTML, sortIntro: sortIntroHTML, sort: sortHTML, sortEnd: sortEndHTML, vote: voteHTML, epilogue: epilogueHTML, switch: switchHTML, final: finalHTML }[scr]();
+  $('scene').innerHTML = html;
+  $('scene').classList.toggle('black', scr === 'switch');
+  // Minuteur
+  if (scr === 'sort' && !timer) {
+    timer = setInterval(() => {
+      if (S.screen !== 'sort') return;
+      S.sort.t--;
+      const b = $('tbar'); if (b) b.style.width = Math.max(0, S.sort.t) / SORT_TIME * 100 + '%';
+      if (S.sort.t <= 0) endSort();
+    }, 1000);
+  } else if (scr !== 'sort' && timer) { clearInterval(timer); timer = null; }
+  if (focus === 'top') window.scrollTo(0, 0);
+  if (focus === 'result') { const r = $('result'); if (r) r.focus(); }
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const d = b.dataset;
+  if (d.do) return doAction(d.do);
+  if (d.bar) { S.bar = +d.bar; return render(); }
+  if (d.sort) return answerSort(d.sort === '1');
+  if (d.vote) return castVote(d.vote);
+  switch (d.go) {
+    case 'start': S.screen = 'day'; return render('top');
+    case 'next': return nextDay();
+    case 'sort': return startSort();
+    case 'afterSort': return advance();
+    case 'switch': S.screen = 'switch'; return render('top');
+    case 'act2': resetAct(2); return render('top');
+    case 'final': S.screen = 'final'; return render('top');
+    case 'restart': S = fresh(); return render('top');
+  }
+});
+
+function start(data) {
+  S = data && data.screen ? data : fresh();
+  render();
+}
+window.claude?.hot?.snapshot?.(() => S);
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@
 <title>Jeux de science ouverte</title>
 <meta name="description" content="Deux jeux courts pour comprendre la science ouverte : Le Mur, une fiction interactive de dix minutes, et Vrai ou prédateur ?, un tri de sources en trois minutes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
 <style>
 /* Plan : même famille que les deux jeux (papier froid, encre marine, orange de l'accès ouvert).
    Deux grandes entrées, chacune portant le signe de son jeu : le mur de briques, le tampon. */
@@ -20,7 +20,7 @@
   --open: #D9620A;
   --open-text: #A04604;
   --bad: #B3382C;
-  --display: "Bricolage Grotesque", "Trebuchet MS", "Segoe UI", sans-serif;
+  --display: "Zilla Slab", Rockwell, "Roboto Slab", Georgia, serif;
   --body: "Source Serif 4", Georgia, "Times New Roman", serif;
 }
 @media (prefers-color-scheme: dark) {
@@ -37,7 +37,7 @@ body { background: var(--paper); color: var(--ink); font-family: var(--body); fo
 h1, h2, .ui { font-family: var(--display); }
 h1, h2 { margin: 0; text-wrap: balance; }
 p { margin: 0; }
-h1 { font-size: clamp(40px, 9vw, 76px); font-weight: 800; letter-spacing: -0.04em; line-height: .95; max-width: 14ch; }
+h1 { font-size: clamp(40px, 9vw, 76px); font-weight: 700; letter-spacing: -0.02em; line-height: 1; max-width: 15ch; }
 h1 em { font-style: normal; color: var(--open-text); }
 .lead { max-width: 60ch; }
 .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
@@ -52,10 +52,10 @@ h1 em { font-style: normal; color: var(--open-text); }
 .sign.wall i { display: block; height: 15px; background: repeating-linear-gradient(90deg, var(--brick) 0 46px, transparent 46px 50px); }
 .sign.wall i:nth-child(even) { background-position: 25px 0; }
 .sign.stampbox { display: grid; place-items: center; }
-.stamp { font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: .08em; text-transform: uppercase; color: var(--bad); border: 3px solid currentColor; border-radius: 4px; padding: 4px 14px; transform: rotate(-6deg); }
+.stamp { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: .08em; text-transform: uppercase; color: var(--bad); border: 3px solid currentColor; border-radius: 4px; padding: 4px 14px; transform: rotate(-6deg); }
 .body { padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
 .meta { font-family: var(--display); font-size: 13px; letter-spacing: .09em; text-transform: uppercase; color: var(--open-text); font-weight: 600; }
-h2 { font-size: 32px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
+h2 { font-size: 34px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.05; }
 .go { font-family: var(--display); font-weight: 600; margin-top: auto; padding-top: 8px; }
 .go::after { content: " →"; }
 footer { font-size: 15px; color: var(--muted); max-width: 70ch; }

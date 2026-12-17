@@ -13,10 +13,10 @@ Fiction interactive d'une dizaine de minutes. On incarne Inès, conseillère mun
 - Pour jouer en local : ouvrir le fichier dans un navigateur.
 - État : prototype. L'histoire, le produit (Verdalis), les études et leurs chiffres sont inventés.
 
-## Vrai ou prédateur ?
+## La chasse aux prédateurs
 
 Mini-jeu de tri d'environ trois minutes. Dix documents défilent (articles, revues, courriels, prépublications) et l'on a quinze secondes pour dire si l'on s'y fie, d'après des indices : relecture par les pairs, données, financement, promesses. Chaque réponse est expliquée.
 
-- Jouer : https://guillaumegodet.github.io/Jeux-SO/vrai-ou-predateur/
-- Fichier : [vrai-ou-predateur/index.html](vrai-ou-predateur/index.html), une page web autonome.
+- Jouer : https://guillaumegodet.github.io/Jeux-SO/la-chasse-aux-predateurs/
+- Fichier : [la-chasse-aux-predateurs/index.html](la-chasse-aux-predateurs/index.html), une page web autonome.
 - État : prototype. Tous les titres, revues et études sont inventés.

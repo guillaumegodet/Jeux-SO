@@ -6,7 +6,7 @@
 <title>Le Mur, jeu sur la science ouverte</title>
 <meta name="claude:search" content="Le Mur est un court jeu narratif en français sur la science ouverte. On incarne une conseillère municipale qui a cinq jours pour savoir si un désherbant fictif est dangereux près d'une école, d'abord dans un monde où les études sont payantes, puis dans un monde en accès ouvert. Fiction interactive à choix, avec un mini-jeu de tri de sources et un écran de comparaison final. Prototype de serious game, open science, accès ouvert.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
 <style>
 /* Plan : une semaine d'agenda sur papier froid. Le mur de briques ardoise monte en haut de page
    à chaque blocage (acte 1) ; à l'acte 2 il tombe et l'orange de l'accès ouvert prend le relais. */
@@ -23,7 +23,7 @@
   --bad: #B3382C;
   --accent: var(--brick);
   --accent-text: var(--brick);
-  --display: "Bricolage Grotesque", "Trebuchet MS", "Segoe UI", sans-serif;
+  --display: "Zilla Slab", Rockwell, "Roboto Slab", Georgia, serif;
   --body: "Source Serif 4", Georgia, "Times New Roman", serif;
 }
 @media (prefers-color-scheme: dark) {
@@ -55,7 +55,7 @@ a { color: var(--accent-text); }
 
 /* En-tête et mur */
 .top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.brand { font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: -0.02em; }
+.brand { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: -0.02em; }
 .actlabel { font-family: var(--display); font-size: 14px; color: var(--muted); }
 .wall { position: relative; display: flex; flex-direction: column-reverse; gap: 3px; overflow: hidden; border-bottom: 3px solid var(--accent); padding-top: 2px; }
 .wall .row {
@@ -93,7 +93,7 @@ a { color: var(--accent-text); }
 @media (max-width: 500px) { .scene { padding: 20px 16px; } }
 .scene > p, .scene li { max-width: 62ch; }
 .kicker { font-family: var(--display); font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); font-weight: 600; }
-h2 { font-size: clamp(28px, 5vw, 40px); font-weight: 800; letter-spacing: -0.025em; }
+h2 { font-size: clamp(28px, 5vw, 40px); font-weight: 700; letter-spacing: -0.015em; }
 h3 { font-size: 18px; font-weight: 600; }
 .result { border-left: 4px solid var(--accent); padding: 4px 0 4px 16px; display: flex; flex-direction: column; gap: 10px; outline: none; }
 .result .did { font-family: var(--display); font-size: 14px; color: var(--muted); }
@@ -120,7 +120,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
 .notes .empty { color: var(--muted); }
 
 /* Écran titre */
-.hero h1 { font-size: clamp(64px, 16vw, 150px); font-weight: 800; letter-spacing: -0.05em; line-height: .85; }
+.hero h1 { font-size: clamp(64px, 16vw, 150px); font-weight: 700; letter-spacing: -0.025em; line-height: .9; }
 .paywall { border: 1.5px solid var(--ink); border-radius: 5px; padding: 14px 16px; max-width: 440px; font-family: var(--display); display: flex; flex-direction: column; gap: 6px; background: var(--paper); }
 .paywall small { color: var(--muted); font-size: 13px; }
 .paywall .price { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 8px; font-weight: 600; }
@@ -137,7 +137,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
 .srccard li.new { color: var(--open-text); font-weight: 600; }
 .verdicts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 16px; }
 .verdicts li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; }
-.verdicts .mark { font-family: var(--display); font-weight: 800; }
+.verdicts .mark { font-family: var(--display); font-weight: 700; }
 .verdicts .okm { color: var(--good); } .verdicts .kom { color: var(--bad); }
 
 /* Graphique */

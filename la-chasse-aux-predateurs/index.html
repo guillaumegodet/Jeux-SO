@@ -6,7 +6,7 @@
 <title>La chasse aux prédateurs</title>
 <meta name="claude:search" content="La chasse aux prédateurs est un mini-jeu de tri rapide en français sur la fiabilité des publications scientifiques. Dix documents défilent (articles, revues, courriels, prépublications) et le joueur a quinze secondes pour dire s'il s'y fie ou s'il se méfie, d'après des indices comme la relecture par les pairs, les données ou le financement. Chaque réponse est expliquée et la partie finit sur un score et cinq réflexes. Jeu sérieux sur les revues prédatrices et la science ouverte.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
 <style>
 /* Plan : même famille que « Le Mur » (papier froid, encre marine, orange de l'accès ouvert).
    Ici une pile de documents sur un bureau ; le geste fort est le tampon posé sur chaque feuille. */
@@ -20,7 +20,7 @@
   --open-text: #A04604;
   --good: #1D7A4F;
   --bad: #B3382C;
-  --display: "Bricolage Grotesque", "Trebuchet MS", "Segoe UI", sans-serif;
+  --display: "Zilla Slab", Rockwell, "Roboto Slab", Georgia, serif;
   --body: "Source Serif 4", Georgia, "Times New Roman", serif;
 }
 @media (prefers-color-scheme: dark) {
@@ -45,13 +45,13 @@ h1, h2, h3 { margin: 0; line-height: 1.05; text-wrap: balance; }
 p { margin: 0; }
 a { color: var(--open-text); }
 .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.brand { font-family: var(--display); font-weight: 800; font-size: 20px; letter-spacing: -0.02em; }
+.brand { font-family: var(--display); font-weight: 700; font-size: 20px; letter-spacing: -0.02em; }
 .hud { font-family: var(--display); font-size: 15px; display: flex; gap: 18px; color: var(--muted); }
 .hud b { color: var(--ink); font-variant-numeric: tabular-nums; }
 main { display: flex; flex-direction: column; gap: 16px; }
-h1 { font-size: clamp(48px, 13vw, 96px); font-weight: 800; letter-spacing: -0.045em; line-height: .9; }
+h1 { font-size: clamp(48px, 13vw, 96px); font-weight: 700; letter-spacing: -0.025em; line-height: .95; }
 h1 em { font-style: normal; color: var(--open-text); }
-h2 { font-size: clamp(30px, 7vw, 44px); font-weight: 800; letter-spacing: -0.03em; }
+h2 { font-size: clamp(30px, 7vw, 44px); font-weight: 700; letter-spacing: -0.015em; }
 h3 { font-size: 18px; font-weight: 600; }
 .fine { font-size: 15px; color: var(--muted); }
 
@@ -71,12 +71,12 @@ h3 { font-size: 18px; font-weight: 600; }
 .doc .from { font-size: 16px; color: var(--muted); }
 .clues { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 17px; border-top: 1px solid var(--line); padding-top: 12px; }
 .clues li { display: grid; grid-template-columns: 26px 1fr; gap: 6px; align-items: start; }
-.clues .ic { font-family: var(--display); font-weight: 800; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font-size: 13px; margin-top: 2px; color: var(--muted); }
+.clues .ic { font-family: var(--display); font-weight: 700; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font-size: 13px; margin-top: 2px; color: var(--muted); }
 .clues li.good .ic { border-color: var(--good); color: var(--good); }
 .clues li.bad .ic { border-color: var(--bad); color: var(--bad); }
 .clues small { display: block; color: var(--muted); font-size: 15px; }
 .stamp {
-  position: absolute; top: 14px; right: 14px; font-family: var(--display); font-weight: 800; font-size: 18px; letter-spacing: .08em;
+  position: absolute; top: 14px; right: 14px; font-family: var(--display); font-weight: 700; font-size: 18px; letter-spacing: .08em;
   text-transform: uppercase; padding: 4px 12px; border: 3px solid currentColor; border-radius: 4px; transform: rotate(7deg);
   animation: stamp .25s ease-out;
 }

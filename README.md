@@ -20,3 +20,11 @@ Mini-jeu de tri d'environ trois minutes. Dix documents défilent (articles, revu
 - Jouer : https://guillaumegodet.github.io/Jeux-SO/la-chasse-aux-predateurs/
 - Fichier : [la-chasse-aux-predateurs/index.html](la-chasse-aux-predateurs/index.html), une page web autonome.
 - État : prototype. Tous les titres, revues et études sont inventés.
+
+## Labo Tycoon
+
+Jeu de gestion d'une vingtaine de minutes. On dirige un petit laboratoire public pendant huit semestres : répartir le temps de l'équipe, choisir où publier chaque résultat, réagir à un événement. Trois jauges à tenir (budget, réputation, utilité) et un compteur de ce qui est versé aux éditeurs.
+
+- Jouer : https://guillaumegodet.github.io/Jeux-SO/labo-tycoon/
+- Fichier : [labo-tycoon/index.html](labo-tycoon/index.html), une page web autonome.
+- État : prototype, titre de travail. Le laboratoire, les personnes et tous les montants sont inventés ; l'équilibrage reste à régler.

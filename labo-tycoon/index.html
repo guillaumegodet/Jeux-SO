@@ -116,7 +116,7 @@ td.n { text-align: right; font-variant-numeric: tabular-nums; }
 </div>
 
 <script>
-const TURNS = 8, DOT = 15, FONC = 12, GOAL = 60;
+const TURNS = 8, DOT = 12, FONC = 15, GOAL = 60;
 const QUAL = [0, 1, 1.5, 2], QNAME = ['', 'correct', 'solide', 'remarquable'];
 let S;
 const rnd = () => (window.__rnd || Math.random)();
@@ -125,7 +125,7 @@ const cl = n => Math.max(0, Math.min(100, Math.round(n)));
 
 function fresh() {
   return { screen: 'title', turn: 0, budget: 24, rep: 20, util: 15, abo: 0, frais: 0, sub: true, subCost: 6, qMul: 1,
-    tok: { r: 2, s: 0, a: 1, p: 0 }, tokMax: 3, nextTok: 3, q: 0, shared: 0, open: 0, reform: false, trained: false, pred: false,
+    tok: { r: 2, s: 0, a: 1, p: 0, b: 0 }, tokMax: 3, nextTok: 3, tokWhy: '', nextWhy: '', bu: false, lost: 0, contrib: false, q: 0, shared: 0, open: 0, reform: false, trained: false, pred: false,
     counts: { cotee: 0, frais: 0, libre: 0, archive: 0, refus: 0, express: 0 }, log: [], out: '', end: null };
 }
 /* Toute variation de jauge passe par ici, pour alimenter le journal du semestre. */
@@ -144,18 +144,18 @@ const ROUTES = {
     rep: s => s.reform ? 5 : 4, util: 2, cost: 3 },
   libre: { name: `Revue ouverte, sans frais`, desc: s => `Gratuite pour lire et pour publier, financée par des universités. ${s.reform ? 'Le comité la juge désormais sur pièces.' : 'Encore peu connue du comité.'}`,
     rep: s => s.reform ? 5 : 1, util: 2, cost: 0 },
-  archive: { name: `Archive ouverte seulement`, desc: () => `Vous déposez le texte en ligne sans passer par une revue. Lisible tout de suite, mais pas encore relu par des spécialistes.`,
+  archive: { name: `Dépôt dans HAL seulement`, desc: () => `Vous déposez le texte dans HAL, l’archive ouverte nationale, sans passer par une revue. Lisible tout de suite, mais pas encore relu par des spécialistes.`,
     rep: s => s.reform ? 3 : 1, util: 1.5, cost: 0 }
 };
 
 /* ---------- Événements (un par semestre, dans l'ordre) ---------- */
 const one = fn => s => [{ label: `Continuer`, run: fn }];
 const EVENTS = [
-  { title: `L’éditeur augmente ses tarifs`,
-    text: () => `L’éditeur de vos trois revues principales annonce une hausse. La part du laboratoire passe de 6 à 8 k€ par semestre.`,
+  { title: `La bibliothèque vous consulte`,
+    text: () => `C’est la bibliothèque universitaire qui paie les abonnements du campus. L’éditeur de vos trois revues principales passe de 6 à 8 k€ par semestre, et son budget ne suit plus. Avant de trancher, elle demande l’avis des laboratoires concernés.`,
     options: () => [
-      { label: `Payer`, hint: `L’équipe garde ses accès. 8 k€ par semestre à partir de maintenant.`, run: s => { s.subCost = 8; return `Vous signez. Rien ne change pour l’équipe, sauf la ligne « abonnements » de votre budget.`; } },
-      { label: `Résilier l’abonnement`, hint: `Plus rien à payer. L’équipe devra demander chaque article à ses auteurs.`, run: s => { s.sub = false; s.qMul = 0.65; return `Vous résiliez. Les articles arrivent désormais un par un, par courriel, quand leurs auteurs répondent. La recherche avancera un peu moins vite.`; } }
+      { label: `Demander le maintien de l’abonnement`, hint: `La bibliothèque paiera 8 k€ par semestre, si le laboratoire y participe pour 2 k€.`, run: s => { s.subCost = 8; s.contrib = true; return `L’abonnement est maintenu. Rien ne change pour l’équipe. La bibliothèque rogne ailleurs, et vous aussi.`; } },
+      { label: `Soutenir le désabonnement`, hint: `Plus rien à payer. La bibliothèque fournira les articles à la demande, en quelques jours.`, run: s => { s.sub = false; s.qMul = 0.75; return `La bibliothèque résilie. Elle commande désormais les articles un par un pour vos chercheurs. Ils arrivent, mais pas le jour même : la recherche avancera un peu moins vite.`; } }
     ] },
   { title: `Un courriel flatteur`,
     text: () => `« Cher Professeur éminent, notre revue internationale serait honorée de publier vos travaux sous 48 heures. Frais : 1 k€. » Un article de plus au bilan, sans effort.`,
@@ -169,7 +169,7 @@ const EVENTS = [
     options: () => [
       { label: `La laisser choisir la revue cotée`, hint: `Sa carrière d’abord.`, run: s => { add('rep', 4, `Article de Lina en revue cotée`); return `L’article est accepté. Lina obtient un entretien. Hors des universités abonnées, personne ne peut le lire.`; } },
       { label: `Maintenir la règle du laboratoire`, hint: `Accès ouvert pour tous, elle comprise.`, run: s => { add('util', 4, `Article de Lina en accès ouvert`); add('rep', -2, `Lina est amère, et cela se sait`); s.open++; return `L’article paraît dans une revue ouverte. Il est lu, cité par une association. Lina estime avoir payé pour un principe qui n’était pas le sien.`; } },
-      { label: `Revue cotée, et dépôt en archive ouverte`, hint: `Les deux, mais il faut vérifier ce que l’éditeur autorise. Un jeton de temps en moins au prochain semestre.`, run: s => { add('rep', 4, `Article de Lina en revue cotée`); add('util', 3, `Texte déposé en archive ouverte`); s.open++; s.nextTok = 2; return `Vous épluchez le contrat avec elle. Le dépôt est autorisé. L’article est dans la revue cotée, et son texte est lisible par tous.`; } }
+      { label: `Revue cotée, et dépôt dans HAL`, hint: S.bu ? `Les deux. La bibliothèque universitaire vérifiera ce que l’éditeur autorise.` : `Les deux, mais il faut vérifier ce que l’éditeur autorise. Un jeton de temps en moins au prochain semestre.`, run: s => { add('rep', 4, `Article de Lina en revue cotée`); add('util', 3, `Texte déposé dans HAL`); s.open++; if (s.bu) return `La bibliothèque lit le contrat en dix minutes : le dépôt est autorisé. L’article est dans la revue cotée, et son texte est lisible par tous.`; s.nextTok = 2; s.nextWhy = `le contrat de l’article de Lina a pris du temps`; s.lost++; return `Vous épluchez le contrat avec elle pendant des semaines. Le dépôt est autorisé. L’article est dans la revue cotée, et son texte est lisible par tous.`; } }
     ] },
   { title: `Le comité change ses critères`,
     text: () => `Le comité qui évaluera votre laboratoire publie ses nouvelles règles. Il lira les travaux eux-mêmes et regardera ce qui est partagé, au lieu de compter les articles parus dans les revues cotées.`,
@@ -199,21 +199,24 @@ const EVENTS = [
     text: () => `L’agence qui finance vos projets l’annonce : tout résultat obtenu avec son argent devra être publié en accès ouvert. Elle vérifie les laboratoires déjà financés.`,
     options: s => s.open >= 3
       ? one(s2 => { add('budget', 8, `Projet renouvelé`); return `Vous êtes déjà en règle. Votre projet est renouvelé sans discussion.`; })(s)
-      : one(s2 => { add('budget', -4, `Mise en conformité`); return `Il faut reprendre les anciens articles un par un, négocier avec les éditeurs, payer pour en ouvrir certains.`; })(s) }
+      : s.bu ? one(s2 => { add('budget', -1, `Mise en conformité, avec la bibliothèque`); return `La bibliothèque universitaire reprend vos anciens articles avec vous et dépose dans HAL tout ce qui peut l’être. Il reste peu à payer.`; })(s)
+      : one(s2 => { add('budget', -4, `Mise en conformité`); return `Il faut reprendre les anciens articles un par un, négocier avec les éditeurs, payer pour en ouvrir certains. Personne au laboratoire ne sait par où commencer.`; })(s) }
 ];
 
 /* ---------- Déroulé ---------- */
 function startTurn() {
   S.turn++; S.log = []; S.out = '';
-  S.tokMax = S.nextTok; S.nextTok = 3;
-  S.tok = { r: Math.min(2, S.tokMax), s: 0, a: S.tokMax - Math.min(2, S.tokMax), p: 0 };
+  S.tokMax = S.nextTok; S.nextTok = 3; S.tokWhy = S.nextWhy; S.nextWhy = '';
+  S.tok = { r: Math.min(2, S.tokMax), s: 0, a: S.tokMax - Math.min(2, S.tokMax), p: 0, b: 0 };
   add('budget', DOT - FONC, `Dotation ${DOT} k€, fonctionnement ${FONC} k€`);
-  if (S.sub) pay('abo', S.subCost, `Abonnements aux revues`);
+  if (S.sub) { S.abo += S.subCost; S.log.push({ k: 'bu', n: S.subCost, why: `Abonnements, payés par la bibliothèque universitaire` }); }
+  if (S.contrib) add('budget', -2, `Participation du laboratoire aux abonnements`);
   if (S.turn === 5 && S.pred) add('rep', -12, `La revue « express » est démasquée, votre article avec`);
   S.screen = 'plan'; render(true);
 }
 function confirmPlan() {
   const t = S.tok;
+  if (t.b) { S.bu = true; S.log.push({ k: 'note', why: `Rendez-vous à la bibliothèque universitaire : une équipe y dépose les articles dans HAL pour les chercheurs et vérifie ce que les contrats d’éditeurs autorisent. Elle s’en chargera désormais.` }); }
   if (t.a) add('budget', 6 * t.a, `Appel à projets obtenu`);
   if (t.p) add('util', 2 * t.p, `Rencontres avec le public`);
   if (t.s) { S.shared++; add('util', 2, `Données partagées`); if (S.reform) add('rep', S.trained ? 2 : 1, `Partage reconnu par le comité`); }
@@ -221,12 +224,18 @@ function confirmPlan() {
   if (!t.r) { S.out = `Personne n’a cherché ce semestre : rien à publier.`; return goEvent(); }
   S.screen = 'publish'; render(true);
 }
+/* Un dépôt dans HAL fait sans la bibliothèque coûte un jeton au semestre suivant. */
+function depositEffort() {
+  if (S.bu) return ` La bibliothèque universitaire s’est chargée du dépôt dans HAL.`;
+  S.nextTok = 2; S.nextWhy = `le dépôt dans HAL, fait sans aide, a débordé sur ce semestre`; S.lost++;
+  return ` Le dépôt dans HAL vous prend trois soirées : droits à vérifier, bonne version à retrouver, formulaire à remplir. Un jeton de temps en moins au prochain semestre. Une collègue vous glisse que la bibliothèque universitaire a une équipe dont c’est le métier.`;
+}
 function publish(key, deposit) {
   const r = ROUTES[key], q = S.q;
   if (key === 'cotee' && rnd() < 1 / 3) {
     S.counts.refus++;
     S.out = `La revue cotée refuse l’article après quatre mois d’attente. Rien ne paraît ce semestre.`;
-    if (deposit) { add('util', 1.5 * q, `Texte déposé en archive ouverte`); S.open++; S.counts.archive++; S.out += ` Le texte déposé en archive ouverte, lui, est déjà lu.`; }
+    if (deposit) { add('util', 1.5 * q, `Texte déposé dans HAL`); S.open++; S.counts.archive++; S.out += ` Le texte, lui, est en ligne et déjà lu.` + depositEffort(); }
     return goEvent();
   }
   if (r.cost) pay('frais', r.cost, `Frais de publication`);
@@ -234,11 +243,12 @@ function publish(key, deposit) {
   add('util', r.util * q, key === 'cotee' ? `Lu par les abonnés` : `Lisible par tous`);
   S.counts[key]++;
   if (key !== 'cotee') S.open++;
-  else if (deposit) { add('util', 1.5 * q, `Texte déposé en archive ouverte`); S.open++; }
-  S.out = { cotee: `L’article paraît dans la revue cotée.${deposit ? ' Son texte est aussi en archive ouverte.' : ' Il faut un abonnement pour le lire.'}`,
+  else if (deposit) { add('util', 1.5 * q, `Texte déposé dans HAL`); S.open++; }
+  S.out = { cotee: `L’article paraît dans la revue cotée.${deposit ? ' Son texte est aussi dans HAL.' : ' Il faut un abonnement pour le lire.'}`,
     frais: `L’article paraît en accès ouvert. La facture de l’éditeur arrive le même jour.`,
     libre: `L’article paraît en accès ouvert, sans facture.`,
-    archive: `Le texte est en ligne le soir même.` }[key];
+    archive: `Le texte est en ligne.` }[key];
+  if (key === 'archive' || (key === 'cotee' && deposit)) S.out += depositEffort();
   goEvent();
 }
 function goEvent() { S.screen = 'event'; render(true); }
@@ -259,7 +269,9 @@ const fmt = n => (n > 0 ? '+' : '−') + String(Math.abs(n)).replace('.', ',');
 const KN = { budget: 'Budget', rep: 'Réputation', util: 'Utilité' };
 function logHTML() {
   if (!S.log.length) return '';
-  return `<ul class="log">${S.log.map(l => l.k === 'pay'
+  return `<ul class="log">${S.log.map(l => l.k === 'note' ? `<li><span class="chip">Bibliothèque</span><span>${l.why}</span></li>`
+    : l.k === 'bu' ? `<li><span class="chip pay">Éditeurs ${fmt(l.n)} k€</span><span>${l.why}</span></li>`
+    : l.k === 'pay'
     ? `<li><span class="chip pay">Éditeurs ${fmt(l.n)} k€</span><span>${l.why}</span></li>`
     : `<li><span class="chip ${l.n > 0 ? 'up' : 'down'}">${KN[l.k]} ${fmt(l.n)}${l.k === 'budget' ? ' k€' : ''}</span><span>${l.why}</span></li>`).join('')}</ul>`;
 }
@@ -273,17 +285,18 @@ function titleHTML() {
     <p class="fine">Environ 20 minutes. Le laboratoire, les personnes et tous les montants sont inventés.</p>`;
 }
 function planHTML() {
-  const t = S.tok, used = t.r + t.s + t.a + t.p, left = S.tokMax - used;
+  const t = S.tok, used = t.r + t.s + t.a + t.p + t.b, left = S.tokMax - used;
   const row = (k, name, desc, max) => `<div class="row"><div><b>${name}</b><span>${desc}</span></div>
     <div class="step"><button data-tok="${k}" data-d="-1" aria-label="Retirer un jeton : ${name}" ${t[k] <= 0 ? 'disabled' : ''}>−</button><output>${t[k]}</output><button data-tok="${k}" data-d="1" aria-label="Ajouter un jeton : ${name}" ${left <= 0 || t[k] >= max ? 'disabled' : ''}>+</button></div></div>`;
   return `<p class="kicker">Semestre ${S.turn} · Étape 1 sur 3</p><h2>À quoi l’équipe passe-t-elle son temps ?</h2>
     ${logHTML()}
-    <p>Vous avez <strong>${S.tokMax} jetons de temps</strong>${S.tokMax < 3 ? ' ce semestre (un jeton est pris par le contrat de Lina)' : ''}. On ne peut pas tout faire.</p>
+    <p>Vous avez <strong>${S.tokMax} jetons de temps</strong>${S.tokMax < 3 ? ` ce semestre, au lieu de trois : ${S.tokWhy}` : ''}. On ne peut pas tout faire.</p>
     <div class="plan">
       ${row('r', 'Chercher', `Prépare le résultat du semestre. Plus de jetons, meilleur résultat. Aucun jeton, rien à publier.${S.qMul < 1 ? ' Sans abonnement, tout va un peu moins vite.' : ''}`, 3)}
       ${row('s', 'Partager les données', `Documenter les mesures et les mettre en ligne. D’autres pourront les vérifier et s’en servir.`, 1)}
       ${row('a', 'Répondre à un appel à projets', `+6 k€ par jeton.`, 3)}
       ${row('p', 'Aller vers le public', `Conférences, écoles, journalistes. De l’utilité tout de suite.`, 3)}
+      ${S.bu ? '' : row('b', 'Prendre rendez-vous à la bibliothèque universitaire', `Elle paie les abonnements du campus. Beaucoup de laboratoires ignorent ce qu’elle fait d’autre. À faire une seule fois.`, 1)}
     </div>
     <p class="left">${left > 0 ? `Il reste ${left} jeton${left > 1 ? 's' : ''} à placer.` : 'Tous les jetons sont placés.'}</p>
     <button class="btn" data-go="plan" ${left > 0 ? 'disabled' : ''}>Lancer le semestre</button>`;
@@ -295,7 +308,7 @@ function publishHTML() {
   return `<p class="kicker">Semestre ${S.turn} · Étape 2 sur 3</p><h2>Un résultat ${QNAME[S.tok.r]} est prêt. Où le publier ?</h2>
     ${logHTML()}
     <div class="opts">${opts}</div>
-    <label class="check"><input type="checkbox" id="deposit"><span><strong>Si c’est la revue cotée, déposer aussi le texte en archive ouverte.</strong> Gratuit, autorisé le plus souvent, et pourtant rarement fait.</span></label>`;
+    <label class="check"><input type="checkbox" id="deposit"><span><strong>Si c’est la revue cotée, déposer aussi le texte dans HAL, l’archive ouverte nationale.</strong> Gratuit, autorisé le plus souvent, et pourtant rarement fait. ${S.bu ? 'La bibliothèque universitaire s’en charge.' : 'Sans aide, le dépôt demande du temps.'}</span></label>`;
 }
 function eventHTML() {
   const ev = EVENTS[S.turn - 1];
@@ -326,15 +339,16 @@ function finalHTML() {
     <div class="tablewrap"><table><tbody>
       ${row('Réputation', S.rep + ' sur 100')}${row('Utilité', S.util + ' sur 100')}${row('Budget restant', S.budget + ' k€')}
       ${row('Articles en revue cotée sur abonnement', c.cotee)}${row('Articles en revue ouverte avec frais', c.frais)}
-      ${row('Articles en revue ouverte sans frais', c.libre)}${row('Textes déposés en archive seule', c.archive)}
+      ${row('Articles en revue ouverte sans frais', c.libre)}${row('Textes déposés dans HAL seulement', c.archive)}
       ${row('Soumissions refusées', c.refus)}${row('Résultats lisibles par tous', S.open)}${row('Jeux de données partagés', S.shared)}
-      ${row('Versé aux éditeurs', `${tot} k€ (abonnements ${S.abo}, frais ${S.frais})`)}
+      ${row('Jetons de temps perdus en dépôts faits sans la bibliothèque', S.lost)}
+      ${row('Versé aux éditeurs', `${tot} k€ (abonnements payés par la bibliothèque ${S.abo}, frais payés par le laboratoire ${S.frais})`)}
     </tbody></table></div>
     <h3>Où va l’argent public</h3>
     <ol class="three">
       <li>Il paie les chercheurs qui font le travail, et ceux qui relisent gratuitement le travail des autres.</li>
       <li>Il paie parfois l’éditeur pour publier l’article.</li>
-      <li>Il paie souvent l’éditeur une nouvelle fois, par les abonnements, pour avoir le droit de le lire.</li>
+      <li>Il paie souvent l’éditeur une nouvelle fois, par les abonnements de la bibliothèque universitaire, pour avoir le droit de le lire.</li>
     </ol>
     <p>La science ouverte cherche à sortir de ce circuit sans sacrifier la relecture par les pairs. Le jeu ne cache pas que cela demande du temps, et que les règles d’évaluation comptent autant que la bonne volonté.</p>
     <button class="btn" data-go="start">Recommencer un mandat</button>
@@ -348,7 +362,7 @@ function render(top) {
     const g = (l, v, bar) => `<div class="g"><span class="l">${l}</span><span class="v">${v}<small> /100</small></span><div class="bar"><span style="width:${bar}%"></span></div></div>`;
     $('hud').innerHTML = `<div class="g ${S.budget < 6 ? 'low' : ''}"><span class="l">Budget</span><span class="v">${S.budget}<small> k€</small></span></div>
       ${g('Réputation', S.rep, S.rep)}${g('Utilité', S.util, S.util)}
-      <div class="g paid"><span class="l">Versé aux éditeurs</span><span class="v">${S.abo + S.frais}<small> k€</small></span></div>`;
+      <div class="g paid"><span class="l">Versé aux éditeurs, labo et bibliothèque</span><span class="v">${S.abo + S.frais}<small> k€</small></span></div>`;
   }
   $('main').innerHTML = { title: titleHTML, plan: planHTML, publish: publishHTML, event: eventHTML, eventOut: eventOutHTML, final: finalHTML }[scr]();
   if (top) window.scrollTo(0, 0);

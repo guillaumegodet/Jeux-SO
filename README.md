@@ -23,7 +23,7 @@ Mini-jeu de tri d'environ trois minutes. Dix documents défilent (articles, revu
 
 ## Labo Tycoon
 
-Jeu de gestion d'une vingtaine de minutes. On dirige un petit laboratoire public pendant huit semestres : répartir le temps de l'équipe, choisir où publier chaque résultat, réagir à un événement. Trois jauges à tenir (budget, réputation, utilité) et un compteur de ce qui est versé aux éditeurs.
+Jeu de gestion d'une vingtaine de minutes. On dirige un petit laboratoire public pendant huit semestres : répartir le temps de l'équipe, choisir où publier chaque résultat, réagir à un événement. Trois jauges à tenir (budget, réputation, utilité) et un compteur de ce qui est versé aux éditeurs. La bibliothèque universitaire y tient son rôle : elle paie les abonnements et peut se charger des dépôts dans HAL, si le laboratoire pense à la solliciter.
 
 - Jouer : https://guillaumegodet.github.io/Jeux-SO/labo-tycoon/
 - Fichier : [labo-tycoon/index.html](labo-tycoon/index.html), une page web autonome.

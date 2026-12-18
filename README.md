@@ -27,4 +27,4 @@ Jeu de gestion d'une vingtaine de minutes. On dirige un petit laboratoire public
 
 - Jouer : https://guillaumegodet.github.io/Jeux-SO/labo-tycoon/
 - Fichier : [labo-tycoon/index.html](labo-tycoon/index.html), une page web autonome.
-- État : prototype, titre de travail. Le laboratoire, les personnes et tous les montants sont inventés ; l'équilibrage reste à régler.
+- État : prototype, titre de travail. Le laboratoire, les personnes et tous les montants sont inventés.

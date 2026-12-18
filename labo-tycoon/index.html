@@ -116,7 +116,7 @@ td.n { text-align: right; font-variant-numeric: tabular-nums; }
 </div>
 
 <script>
-const TURNS = 8, DOT = 15, FONC = 10, GOAL = 60;
+const TURNS = 8, DOT = 15, FONC = 12, GOAL = 60;
 const QUAL = [0, 1, 1.5, 2], QNAME = ['', 'correct', 'solide', 'remarquable'];
 let S;
 const rnd = () => (window.__rnd || Math.random)();
@@ -139,13 +139,13 @@ function pay(kind, n, why) { S[kind] += n; S.budget -= n; S.log.push({ k: 'pay',
 /* ---------- Voies de publication ---------- */
 const ROUTES = {
   cotee: { name: `Revue cotée, sur abonnement`, desc: s => `Gratuite pour vous, payante pour les lecteurs. Une soumission sur trois est refusée.${s.reform ? ' Depuis la réforme, son nom pèse moins.' : ''}`,
-    rep: s => s.reform ? 4 : 6, util: 1, cost: 0 },
+    rep: s => s.reform ? 5 : 7, util: 1, cost: 0 },
   frais: { name: `Revue ouverte, avec frais de publication`, desc: () => `Tout le monde peut lire. Le laboratoire paie 3 k€ à l’éditeur.`,
-    rep: s => s.reform ? 5 : 5, util: 3, cost: 3 },
+    rep: s => s.reform ? 5 : 4, util: 2, cost: 3 },
   libre: { name: `Revue ouverte, sans frais`, desc: s => `Gratuite pour lire et pour publier, financée par des universités. ${s.reform ? 'Le comité la juge désormais sur pièces.' : 'Encore peu connue du comité.'}`,
-    rep: s => s.reform ? 5 : 2, util: 3, cost: 0 },
+    rep: s => s.reform ? 5 : 1, util: 2, cost: 0 },
   archive: { name: `Archive ouverte seulement`, desc: () => `Vous déposez le texte en ligne sans passer par une revue. Lisible tout de suite, mais pas encore relu par des spécialistes.`,
-    rep: s => s.reform ? 3 : 1, util: 2, cost: 0 }
+    rep: s => s.reform ? 3 : 1, util: 1.5, cost: 0 }
 };
 
 /* ---------- Événements (un par semestre, dans l'ordre) ---------- */
@@ -179,7 +179,7 @@ const EVENTS = [
     ] },
   { title: `L’appel d’une élue`,
     text: () => `Inès, conseillère municipale, vous écrit. Son conseil vote vendredi sur un désherbant épandu près d’une école, et votre laboratoire a travaillé sur ce produit. Peut-elle lire vos résultats ?`,
-    options: s => s.open >= 2 ? one(s2 => { add('util', 12, `Résultats lus par la commune`); add('rep', 3, `Cités dans une délibération`); return `Elle les avait déjà trouvés. Elle appelle pour une précision. Vendredi, la délibération cite vos travaux.`; })(s)
+    options: s => s.open >= 2 ? one(s2 => { add('util', 9, `Résultats lus par la commune`); add('rep', 3, `Cités dans une délibération`); return `Elle les avait déjà trouvés. Elle appelle pour une précision. Vendredi, la délibération cite vos travaux.`; })(s)
       : s.open === 1 ? one(s2 => { add('util', 5, `Un article lisible par la commune`); return `Un seul de vos articles est en accès ouvert. Elle le lit. Le reste, qui répondait mieux à sa question, lui reste fermé.`; })(s)
       : [
         { label: `Lui envoyer un article en privé`, hint: `Le contrat avec l’éditeur ne le permet pas vraiment.`, run: s2 => { add('util', 2, `Un article transmis en privé`); return `Vous envoyez un PDF. Elle ne pourra ni le citer ni le transmettre au conseil.`; } },
@@ -188,13 +188,13 @@ const EVENTS = [
   { title: `Vos données voyagent`,
     text: s => s.shared >= 1 ? `Une équipe de Montréal a téléchargé les données que vous avez partagées. Elle les a croisées avec les siennes.` : `Une équipe de Montréal travaillait sur la même question que vous. Elle ne savait pas où vous en étiez, et vous non plus.`,
     options: s => s.shared >= 1
-      ? one(s2 => { add('rep', 8, `Article commun avec Montréal`); add('util', 4, `Données réutilisées`); add('budget', 4, `Projet commun financé`); return `Elle vous propose de signer un article ensemble et de déposer un projet commun. Vous n’aviez rien demandé.`; })(s)
-      : one(s2 => { add('rep', -5, `Doublés par une autre équipe`); return `Elle publie avant vous un résultat que vous aviez depuis un an. Deux équipes ont fait deux fois le même travail.`; })(s) },
+      ? one(s2 => { add('rep', 5, `Article commun avec Montréal`); add('util', 4, `Données réutilisées`); add('budget', 4, `Projet commun financé`); return `Elle vous propose de signer un article ensemble et de déposer un projet commun. Vous n’aviez rien demandé.`; })(s)
+      : one(s2 => { add('rep', -3, `Doublés par une autre équipe`); return `Elle publie avant vous un résultat que vous aviez depuis un an. Deux équipes ont fait deux fois le même travail.`; })(s) },
   { title: `Une erreur dans les calculs`,
     text: () => `Une colonne mal convertie dans un fichier de mesures. L’erreur fausse l’un de vos résultats publiés.`,
     options: s => s.shared >= 1
       ? one(s2 => { add('rep', -1, `Correction publiée`); add('util', 2, `Erreur corrigée tôt`); return `Un étudiant de Lille, qui réutilisait vos données, la repère en trois semaines et vous écrit. Vous publiez une correction. L’affaire s’arrête là.`; })(s)
-      : one(s2 => { add('rep', -10, `Article retiré`); return `Personne d’autre que vous n’avait accès aux données. L’erreur ressort deux ans après, relevée par un concurrent. L’article est retiré.`; })(s) },
+      : one(s2 => { add('rep', -6, `Article retiré`); return `Personne d’autre que vous n’avait accès aux données. L’erreur ressort deux ans après, relevée par un concurrent. L’article est retiré.`; })(s) },
   { title: `Le financeur change ses règles`,
     text: () => `L’agence qui finance vos projets l’annonce : tout résultat obtenu avec son argent devra être publié en accès ouvert. Elle vérifie les laboratoires déjà financés.`,
     options: s => s.open >= 3
@@ -215,8 +215,8 @@ function startTurn() {
 function confirmPlan() {
   const t = S.tok;
   if (t.a) add('budget', 6 * t.a, `Appel à projets obtenu`);
-  if (t.p) add('util', 3 * t.p, `Rencontres avec le public`);
-  if (t.s) { S.shared++; add('util', 2, `Données partagées`); if (S.reform) add('rep', S.trained ? 3 : 2, `Partage reconnu par le comité`); }
+  if (t.p) add('util', 2 * t.p, `Rencontres avec le public`);
+  if (t.s) { S.shared++; add('util', 2, `Données partagées`); if (S.reform) add('rep', S.trained ? 2 : 1, `Partage reconnu par le comité`); }
   S.q = QUAL[t.r] * S.qMul;
   if (!t.r) { S.out = `Personne n’a cherché ce semestre : rien à publier.`; return goEvent(); }
   S.screen = 'publish'; render(true);
@@ -226,7 +226,7 @@ function publish(key, deposit) {
   if (key === 'cotee' && rnd() < 1 / 3) {
     S.counts.refus++;
     S.out = `La revue cotée refuse l’article après quatre mois d’attente. Rien ne paraît ce semestre.`;
-    if (deposit) { add('util', 2 * q, `Texte déposé en archive ouverte`); S.open++; S.counts.archive++; S.out += ` Le texte déposé en archive ouverte, lui, est déjà lu.`; }
+    if (deposit) { add('util', 1.5 * q, `Texte déposé en archive ouverte`); S.open++; S.counts.archive++; S.out += ` Le texte déposé en archive ouverte, lui, est déjà lu.`; }
     return goEvent();
   }
   if (r.cost) pay('frais', r.cost, `Frais de publication`);
@@ -234,7 +234,7 @@ function publish(key, deposit) {
   add('util', r.util * q, key === 'cotee' ? `Lu par les abonnés` : `Lisible par tous`);
   S.counts[key]++;
   if (key !== 'cotee') S.open++;
-  else if (deposit) { add('util', 2 * q, `Texte déposé en archive ouverte`); S.open++; }
+  else if (deposit) { add('util', 1.5 * q, `Texte déposé en archive ouverte`); S.open++; }
   S.out = { cotee: `L’article paraît dans la revue cotée.${deposit ? ' Son texte est aussi en archive ouverte.' : ' Il faut un abonnement pour le lire.'}`,
     frais: `L’article paraît en accès ouvert. La facture de l’éditeur arrive le même jour.`,
     libre: `L’article paraît en accès ouvert, sans facture.`,
